@@ -1,0 +1,15 @@
+{
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Write|Edit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "f=$(node -e \"const j=JSON.parse(require('fs').readFileSync(0,'utf8'));const p=j.tool_input&&j.tool_input.file_path;if(p)process.stdout.write(p)\" 2>/dev/null); [ -z \"$f\" ] && exit 0; case \"$f\" in */apps/web/*|*/apps/api/*) ;; *) exit 0 ;; esac; case \"$f\" in *.ts|*.tsx|*.js|*.jsx|*.mjs|*.cjs|*.json|*.css|*.scss|*.md) ;; *) exit 0 ;; esac; /home/xojiakbar/projects/learning/video-meetings/node_modules/.bin/prettier --write \"$f\" 2>/dev/null || true"
+          }
+        ]
+      }
+    ]
+  }
+}
