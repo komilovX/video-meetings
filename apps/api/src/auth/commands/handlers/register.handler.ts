@@ -1,8 +1,8 @@
-import { ConflictException } from '@nestjs/common';
-import { CommandHandler, ICommandHandler } from '@nestjs/cqrs';
+import { CommandBus, CommandHandler, ICommandHandler } from '@nestjs/cqrs';
 import { JwtService } from '@nestjs/jwt';
 import * as bcrypt from 'bcrypt';
-import { PrismaService } from '../../../prisma/prisma.service';
+import { CreateUserCommand } from '../../../users/commands/create-user.command';
+import { UserRecord } from '../../../users/users.types';
 import { AuthResult } from '../../auth.types';
 import { RegisterCommand } from '../register.command';
 
@@ -14,22 +14,17 @@ export class RegisterHandler implements ICommandHandler<
   AuthResult
 > {
   constructor(
-    private readonly prisma: PrismaService,
+    private readonly commandBus: CommandBus,
     private readonly jwtService: JwtService,
   ) {}
 
   async execute(command: RegisterCommand): Promise<AuthResult> {
     const { email, password } = command;
 
-    const existing = await this.prisma.user.findUnique({ where: { email } });
-    if (existing) {
-      throw new ConflictException('Email is already registered');
-    }
-
     const passwordHash = await bcrypt.hash(password, SALT_ROUNDS);
-    const user = await this.prisma.user.create({
-      data: { email, passwordHash },
-    });
+    const user = await this.commandBus.execute<CreateUserCommand, UserRecord>(
+      new CreateUserCommand(email, passwordHash),
+    );
 
     return {
       accessToken: this.jwtService.sign({ sub: user.id, email: user.email }),
