@@ -23,7 +23,10 @@
 
 ## Description
 
-[Nest](https://github.com/nestjs/nest) framework TypeScript starter repository.
+Nest.js backend for the video-meetings app (auth, users, meetings).
+
+See [API.md](API.md) for the REST API reference and [CLAUDE.md](CLAUDE.md) for the
+module architecture (CQRS layout, auth/users split).
 
 ## Project setup
 
@@ -46,16 +49,33 @@ $ npm run start:prod
 
 ## Run tests
 
+The e2e suite hits a real Postgres database (no mocking), so start Postgres and apply
+migrations first:
+
 ```bash
-# unit tests
+# from the repo root — starts Postgres from docker-compose.yml
+$ docker compose up -d postgres
+
+# from apps/api — copy env vars and apply migrations
+$ cp .env.example .env   # already done if you cloned with .env committed
+$ npx prisma migrate deploy
+```
+
+Then, from `apps/api`:
+
+```bash
+# unit tests (there are currently none — passes with "No tests found")
 $ npm run test
 
-# e2e tests
+# e2e tests — auth, meetings (registers/logs in real users, hits the DB)
 $ npm run test:e2e
 
 # test coverage
 $ npm run test:cov
 ```
+
+Each e2e test creates its own unique user (`randomUUID()`-based email), so the suite is
+safe to re-run against a database with existing data without cleanup.
 
 ## Deployment
 
