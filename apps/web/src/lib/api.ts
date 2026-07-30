@@ -1,0 +1,36 @@
+export const API_URL = process.env.API_URL ?? 'http://localhost:3001';
+
+export const ACCESS_TOKEN_COOKIE = 'accessToken';
+
+export interface Meeting {
+  id: string;
+  title: string;
+  date: string;
+  participants: string[];
+}
+
+export interface AccessTokenPayload {
+  sub: string;
+  email: string;
+}
+
+export function decodeAccessToken(token: string): AccessTokenPayload | null {
+  try {
+    const payload = token.split('.')[1];
+    const json = Buffer.from(payload, 'base64url').toString('utf-8');
+    const parsed: unknown = JSON.parse(json);
+
+    if (
+      typeof parsed === 'object' &&
+      parsed !== null &&
+      typeof (parsed as AccessTokenPayload).sub === 'string' &&
+      typeof (parsed as AccessTokenPayload).email === 'string'
+    ) {
+      return parsed as AccessTokenPayload;
+    }
+
+    return null;
+  } catch {
+    return null;
+  }
+}
