@@ -16,9 +16,12 @@
     "lint:web": "npm run lint --workspace=web",
     "lint:api": "npm run lint --workspace=api",
     "format": "npm run format --workspaces",
-    "test": "npm run test --workspace=api"
+    "test": "npm run test --workspace=api",
+    "test:e2e": "npm run test:e2e --workspace=api",
+    "prepare": "husky"
   },
   "devDependencies": {
-    "concurrently": "^10.0.4"
+    "concurrently": "^10.0.4",
+    "husky": "^9.1.7"
   }
 }

@@ -27,5 +27,8 @@ pnpm-debug.log*
 *.pem
 .vercel
 
+# husky internal helpers
+.husky/_/
+
 # personal Claude Code settings
 .claude/settings.local.json

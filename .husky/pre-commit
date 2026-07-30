@@ -1,0 +1,4 @@
+# Requires Postgres running (docker compose up -d postgres) for apps/api's e2e suite.
+npm run lint
+npm test
+npm run test:e2e
