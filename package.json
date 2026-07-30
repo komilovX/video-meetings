@@ -6,6 +6,7 @@
     "apps/*"
   ],
   "scripts": {
+    "dev": "concurrently -n web,api -c blue,green \"npm:dev:web\" \"npm:dev:api\"",
     "dev:web": "npm run dev --workspace=web",
     "dev:api": "npm run start:dev --workspace=api",
     "build": "npm run build --workspaces",
@@ -16,5 +17,8 @@
     "lint:api": "npm run lint --workspace=api",
     "format": "npm run format --workspaces",
     "test": "npm run test --workspace=api"
+  },
+  "devDependencies": {
+    "concurrently": "^10.0.4"
   }
 }
