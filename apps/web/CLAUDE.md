@@ -25,6 +25,10 @@ Run from this directory, or from the repo root with `--workspace=web`.
 - `src/app/` — App Router routes, layouts, global styles
 - `public/` — static assets
 
+## Development Workflow
+
+- UI'da har qanday o'zgarish qilinganda, o'zgarish qanday ishlayotganini vizual ravishda albatta test qilib ko'rish (dev serverda ochib, natijani ko'rish) va barchasini `ui-ux-pro-max` skillidan tekshirish kerak. Shundagina topshiriq yakunlangan deb hisoblanadi.
+
 ## Notes
 
 - No state management, API client, or auth wired up yet — this is the initial scaffold only.
