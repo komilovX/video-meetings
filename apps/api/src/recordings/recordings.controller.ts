@@ -13,6 +13,7 @@ import type { AuthenticatedUser } from '../auth/auth.types';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { UploadRecordingCommand } from './commands/upload-recording.command';
+import { DEFAULT_MAX_UPLOAD_SIZE_BYTES } from './recordings.constants';
 import { RecordingResult } from './recordings.types';
 import { recordingsStorage } from './recordings.storage';
 
@@ -22,7 +23,12 @@ export class RecordingsController {
   constructor(private readonly commandBus: CommandBus) {}
 
   @Post()
-  @UseInterceptors(FileInterceptor('file', { storage: recordingsStorage }))
+  @UseInterceptors(
+    FileInterceptor('file', {
+      storage: recordingsStorage,
+      limits: { fileSize: DEFAULT_MAX_UPLOAD_SIZE_BYTES },
+    }),
+  )
   upload(
     @Param('meetingId') meetingId: string,
     @UploadedFile() file: Express.Multer.File,

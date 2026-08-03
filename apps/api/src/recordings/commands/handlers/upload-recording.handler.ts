@@ -6,11 +6,12 @@ import {
 import { CommandHandler, ICommandHandler } from '@nestjs/cqrs';
 import { unlink } from 'fs/promises';
 import { PrismaService } from '../../../prisma/prisma.service';
+import {
+  ALLOWED_RECORDING_MIME_TYPES,
+  getMaxRecordingUploadSizeBytes,
+} from '../../recordings.constants';
 import { RecordingResult } from '../../recordings.types';
 import { UploadRecordingCommand } from '../upload-recording.command';
-
-const ALLOWED_MIME_TYPES = /^(video|audio)\//;
-const DEFAULT_MAX_UPLOAD_SIZE_BYTES = 500 * 1024 * 1024;
 
 @CommandHandler(UploadRecordingCommand)
 export class UploadRecordingHandler implements ICommandHandler<
@@ -38,16 +39,12 @@ export class UploadRecordingHandler implements ICommandHandler<
       );
     }
 
-    if (!ALLOWED_MIME_TYPES.test(file.mimetype)) {
+    if (!ALLOWED_RECORDING_MIME_TYPES.test(file.mimetype)) {
       await this.cleanup(file);
       throw new BadRequestException('Only video or audio files are allowed');
     }
 
-    const maxSize =
-      Number(process.env.RECORDING_MAX_UPLOAD_SIZE_BYTES) ||
-      DEFAULT_MAX_UPLOAD_SIZE_BYTES;
-
-    if (file.size > maxSize) {
+    if (file.size > getMaxRecordingUploadSizeBytes()) {
       await this.cleanup(file);
       throw new BadRequestException('File exceeds the maximum allowed size');
     }
