@@ -175,6 +175,7 @@ export type UserWhereInput = {
   passwordHash?: Prisma.StringFilter<"User"> | string
   createdAt?: Prisma.DateTimeFilter<"User"> | Date | string
   meetings?: Prisma.MeetingListRelationFilter
+  recordings?: Prisma.RecordingListRelationFilter
 }
 
 export type UserOrderByWithRelationInput = {
@@ -183,6 +184,7 @@ export type UserOrderByWithRelationInput = {
   passwordHash?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   meetings?: Prisma.MeetingOrderByRelationAggregateInput
+  recordings?: Prisma.RecordingOrderByRelationAggregateInput
 }
 
 export type UserWhereUniqueInput = Prisma.AtLeast<{
@@ -194,6 +196,7 @@ export type UserWhereUniqueInput = Prisma.AtLeast<{
   passwordHash?: Prisma.StringFilter<"User"> | string
   createdAt?: Prisma.DateTimeFilter<"User"> | Date | string
   meetings?: Prisma.MeetingListRelationFilter
+  recordings?: Prisma.RecordingListRelationFilter
 }, "id" | "email">
 
 export type UserOrderByWithAggregationInput = {
@@ -222,6 +225,7 @@ export type UserCreateInput = {
   passwordHash: string
   createdAt?: Date | string
   meetings?: Prisma.MeetingCreateNestedManyWithoutOwnerInput
+  recordings?: Prisma.RecordingCreateNestedManyWithoutUploaderInput
 }
 
 export type UserUncheckedCreateInput = {
@@ -230,6 +234,7 @@ export type UserUncheckedCreateInput = {
   passwordHash: string
   createdAt?: Date | string
   meetings?: Prisma.MeetingUncheckedCreateNestedManyWithoutOwnerInput
+  recordings?: Prisma.RecordingUncheckedCreateNestedManyWithoutUploaderInput
 }
 
 export type UserUpdateInput = {
@@ -238,6 +243,7 @@ export type UserUpdateInput = {
   passwordHash?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   meetings?: Prisma.MeetingUpdateManyWithoutOwnerNestedInput
+  recordings?: Prisma.RecordingUpdateManyWithoutUploaderNestedInput
 }
 
 export type UserUncheckedUpdateInput = {
@@ -246,6 +252,7 @@ export type UserUncheckedUpdateInput = {
   passwordHash?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   meetings?: Prisma.MeetingUncheckedUpdateManyWithoutOwnerNestedInput
+  recordings?: Prisma.RecordingUncheckedUpdateManyWithoutUploaderNestedInput
 }
 
 export type UserCreateManyInput = {
@@ -317,11 +324,26 @@ export type UserUpdateOneRequiredWithoutMeetingsNestedInput = {
   update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutMeetingsInput, Prisma.UserUpdateWithoutMeetingsInput>, Prisma.UserUncheckedUpdateWithoutMeetingsInput>
 }
 
+export type UserCreateNestedOneWithoutRecordingsInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutRecordingsInput, Prisma.UserUncheckedCreateWithoutRecordingsInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutRecordingsInput
+  connect?: Prisma.UserWhereUniqueInput
+}
+
+export type UserUpdateOneRequiredWithoutRecordingsNestedInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutRecordingsInput, Prisma.UserUncheckedCreateWithoutRecordingsInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutRecordingsInput
+  upsert?: Prisma.UserUpsertWithoutRecordingsInput
+  connect?: Prisma.UserWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutRecordingsInput, Prisma.UserUpdateWithoutRecordingsInput>, Prisma.UserUncheckedUpdateWithoutRecordingsInput>
+}
+
 export type UserCreateWithoutMeetingsInput = {
   id?: string
   email: string
   passwordHash: string
   createdAt?: Date | string
+  recordings?: Prisma.RecordingCreateNestedManyWithoutUploaderInput
 }
 
 export type UserUncheckedCreateWithoutMeetingsInput = {
@@ -329,6 +351,7 @@ export type UserUncheckedCreateWithoutMeetingsInput = {
   email: string
   passwordHash: string
   createdAt?: Date | string
+  recordings?: Prisma.RecordingUncheckedCreateNestedManyWithoutUploaderInput
 }
 
 export type UserCreateOrConnectWithoutMeetingsInput = {
@@ -352,6 +375,7 @@ export type UserUpdateWithoutMeetingsInput = {
   email?: Prisma.StringFieldUpdateOperationsInput | string
   passwordHash?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  recordings?: Prisma.RecordingUpdateManyWithoutUploaderNestedInput
 }
 
 export type UserUncheckedUpdateWithoutMeetingsInput = {
@@ -359,6 +383,55 @@ export type UserUncheckedUpdateWithoutMeetingsInput = {
   email?: Prisma.StringFieldUpdateOperationsInput | string
   passwordHash?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  recordings?: Prisma.RecordingUncheckedUpdateManyWithoutUploaderNestedInput
+}
+
+export type UserCreateWithoutRecordingsInput = {
+  id?: string
+  email: string
+  passwordHash: string
+  createdAt?: Date | string
+  meetings?: Prisma.MeetingCreateNestedManyWithoutOwnerInput
+}
+
+export type UserUncheckedCreateWithoutRecordingsInput = {
+  id?: string
+  email: string
+  passwordHash: string
+  createdAt?: Date | string
+  meetings?: Prisma.MeetingUncheckedCreateNestedManyWithoutOwnerInput
+}
+
+export type UserCreateOrConnectWithoutRecordingsInput = {
+  where: Prisma.UserWhereUniqueInput
+  create: Prisma.XOR<Prisma.UserCreateWithoutRecordingsInput, Prisma.UserUncheckedCreateWithoutRecordingsInput>
+}
+
+export type UserUpsertWithoutRecordingsInput = {
+  update: Prisma.XOR<Prisma.UserUpdateWithoutRecordingsInput, Prisma.UserUncheckedUpdateWithoutRecordingsInput>
+  create: Prisma.XOR<Prisma.UserCreateWithoutRecordingsInput, Prisma.UserUncheckedCreateWithoutRecordingsInput>
+  where?: Prisma.UserWhereInput
+}
+
+export type UserUpdateToOneWithWhereWithoutRecordingsInput = {
+  where?: Prisma.UserWhereInput
+  data: Prisma.XOR<Prisma.UserUpdateWithoutRecordingsInput, Prisma.UserUncheckedUpdateWithoutRecordingsInput>
+}
+
+export type UserUpdateWithoutRecordingsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  passwordHash?: Prisma.StringFieldUpdateOperationsInput | string
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  meetings?: Prisma.MeetingUpdateManyWithoutOwnerNestedInput
+}
+
+export type UserUncheckedUpdateWithoutRecordingsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  passwordHash?: Prisma.StringFieldUpdateOperationsInput | string
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  meetings?: Prisma.MeetingUncheckedUpdateManyWithoutOwnerNestedInput
 }
 
 
@@ -368,10 +441,12 @@ export type UserUncheckedUpdateWithoutMeetingsInput = {
 
 export type UserCountOutputType = {
   meetings: number
+  recordings: number
 }
 
 export type UserCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   meetings?: boolean | UserCountOutputTypeCountMeetingsArgs
+  recordings?: boolean | UserCountOutputTypeCountRecordingsArgs
 }
 
 /**
@@ -391,6 +466,13 @@ export type UserCountOutputTypeCountMeetingsArgs<ExtArgs extends runtime.Types.E
   where?: Prisma.MeetingWhereInput
 }
 
+/**
+ * UserCountOutputType without action
+ */
+export type UserCountOutputTypeCountRecordingsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.RecordingWhereInput
+}
+
 
 export type UserSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
@@ -398,6 +480,7 @@ export type UserSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = r
   passwordHash?: boolean
   createdAt?: boolean
   meetings?: boolean | Prisma.User$meetingsArgs<ExtArgs>
+  recordings?: boolean | Prisma.User$recordingsArgs<ExtArgs>
   _count?: boolean | Prisma.UserCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["user"]>
 
@@ -425,6 +508,7 @@ export type UserSelectScalar = {
 export type UserOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "email" | "passwordHash" | "createdAt", ExtArgs["result"]["user"]>
 export type UserInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   meetings?: boolean | Prisma.User$meetingsArgs<ExtArgs>
+  recordings?: boolean | Prisma.User$recordingsArgs<ExtArgs>
   _count?: boolean | Prisma.UserCountOutputTypeDefaultArgs<ExtArgs>
 }
 export type UserIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {}
@@ -434,6 +518,7 @@ export type $UserPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs =
   name: "User"
   objects: {
     meetings: Prisma.$MeetingPayload<ExtArgs>[]
+    recordings: Prisma.$RecordingPayload<ExtArgs>[]
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
@@ -835,6 +920,7 @@ readonly fields: UserFieldRefs;
 export interface Prisma__UserClient<T, Null = never, ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
   readonly [Symbol.toStringTag]: "PrismaPromise"
   meetings<T extends Prisma.User$meetingsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$meetingsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$MeetingPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  recordings<T extends Prisma.User$recordingsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$recordingsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$RecordingPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -1282,6 +1368,30 @@ export type User$meetingsArgs<ExtArgs extends runtime.Types.Extensions.InternalA
   take?: number
   skip?: number
   distinct?: Prisma.MeetingScalarFieldEnum | Prisma.MeetingScalarFieldEnum[]
+}
+
+/**
+ * User.recordings
+ */
+export type User$recordingsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the Recording
+   */
+  select?: Prisma.RecordingSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the Recording
+   */
+  omit?: Prisma.RecordingOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.RecordingInclude<ExtArgs> | null
+  where?: Prisma.RecordingWhereInput
+  orderBy?: Prisma.RecordingOrderByWithRelationInput | Prisma.RecordingOrderByWithRelationInput[]
+  cursor?: Prisma.RecordingWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.RecordingScalarFieldEnum | Prisma.RecordingScalarFieldEnum[]
 }
 
 /**

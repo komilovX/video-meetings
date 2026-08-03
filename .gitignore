@@ -8,6 +8,9 @@ apps/api/dist/
 build/
 *.tsbuildinfo
 
+# uploaded files
+apps/api/uploads/
+
 # testing
 coverage/
 
