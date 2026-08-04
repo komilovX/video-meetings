@@ -30,7 +30,13 @@ export function RecordingUpload({ meetingId }: { meetingId: string }) {
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   useEffect(() => {
-    return () => xhrRef.current?.abort();
+    return () => {
+      const xhr = xhrRef.current;
+      if (xhr) {
+        xhr.onabort = null;
+        xhr.abort();
+      }
+    };
   }, []);
 
   function upload(file: File) {
@@ -69,7 +75,18 @@ export function RecordingUpload({ meetingId }: { meetingId: string }) {
       );
     };
 
+    xhr.onabort = () => {
+      setStatus('idle');
+      setProgress(0);
+      setFileName(null);
+      setErrorMessage(null);
+    };
+
     xhr.send(formData);
+  }
+
+  function cancelUpload() {
+    xhrRef.current?.abort();
   }
 
   function handleFileChange(event: React.ChangeEvent<HTMLInputElement>) {
@@ -105,12 +122,21 @@ export function RecordingUpload({ meetingId }: { meetingId: string }) {
       </div>
 
       {status === 'uploading' ? (
-        <ProgressBar aria-label="Yuklash jarayoni" value={progress}>
-          <ProgressBar.Track>
-            <ProgressBar.Fill />
-          </ProgressBar.Track>
-          <ProgressBar.Output />
-        </ProgressBar>
+        <div className="flex items-center gap-3">
+          <ProgressBar
+            aria-label="Yuklash jarayoni"
+            className="flex-1"
+            value={progress}
+          >
+            <ProgressBar.Track>
+              <ProgressBar.Fill />
+            </ProgressBar.Track>
+            <ProgressBar.Output />
+          </ProgressBar>
+          <Button onPress={cancelUpload} size="sm" variant="ghost">
+            Bekor qilish
+          </Button>
+        </div>
       ) : null}
 
       {status === 'success' ? (
