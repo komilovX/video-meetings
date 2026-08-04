@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
+import Link from 'next/link';
 import { Alert, Button, Card, Chip, EmptyState } from '@heroui/react';
 import {
   ACCESS_TOKEN_COOKIE,
@@ -43,23 +44,25 @@ function formatMeetingDate(dateString: string) {
 
 function MeetingCard({ meeting }: { meeting: Meeting }) {
   return (
-    <Card className="w-full">
-      <Card.Header>
-        <Card.Title className="text-base">{meeting.title}</Card.Title>
-        <Card.Description>{formatMeetingDate(meeting.date)}</Card.Description>
-      </Card.Header>
-      {meeting.participants.length > 0 ? (
-        <Card.Content>
-          <div className="flex flex-wrap gap-2">
-            {meeting.participants.map((participant) => (
-              <Chip key={participant} size="sm" variant="soft">
-                {participant}
-              </Chip>
-            ))}
-          </div>
-        </Card.Content>
-      ) : null}
-    </Card>
+    <Link className="block" href={`/meetings/${meeting.id}`}>
+      <Card className="w-full transition-colors hover:border-accent/50">
+        <Card.Header>
+          <Card.Title className="text-base">{meeting.title}</Card.Title>
+          <Card.Description>{formatMeetingDate(meeting.date)}</Card.Description>
+        </Card.Header>
+        {meeting.participants.length > 0 ? (
+          <Card.Content>
+            <div className="flex flex-wrap gap-2">
+              {meeting.participants.map((participant) => (
+                <Chip key={participant} size="sm" variant="soft">
+                  {participant}
+                </Chip>
+              ))}
+            </div>
+          </Card.Content>
+        ) : null}
+      </Card>
+    </Link>
   );
 }
 
