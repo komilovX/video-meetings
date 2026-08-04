@@ -37,8 +37,10 @@ function buildContentDisposition(
   type: 'inline' | 'attachment',
   filename: string,
 ): string {
-  const fallback = filename.replace(/"/g, '');
-  const encoded = encodeURIComponent(filename);
+  // eslint-disable-next-line no-control-regex
+  const sanitized = filename.replace(/[\x00-\x1f\x7f]/g, '');
+  const fallback = sanitized.replace(/"/g, '');
+  const encoded = encodeURIComponent(sanitized);
   return `${type}; filename="${fallback}"; filename*=UTF-8''${encoded}`;
 }
 

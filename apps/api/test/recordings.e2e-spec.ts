@@ -5,6 +5,7 @@ import { INestApplication, ValidationPipe } from '@nestjs/common';
 import request from 'supertest';
 import { App } from 'supertest/types';
 import { AppModule } from './../src/app.module';
+import { PrismaService } from './../src/prisma/prisma.service';
 import { RECORDINGS_UPLOAD_DIR } from './../src/recordings/recordings.storage';
 
 interface AuthResponseBody {
@@ -372,6 +373,31 @@ describe('Recordings (e2e)', () => {
       return request(app.getHttpServer())
         .get(`/meetings/${meetingId}/recordings/${recordingId}/content`)
         .expect(401);
+    });
+
+    it('strips control characters from the filename in Content-Disposition', async () => {
+      const { accessToken } = await registerAndGetToken();
+      const meetingId = await createMeeting(accessToken);
+      const recordingId = await uploadAndGetId(meetingId, accessToken);
+
+      // Some multipart clients percent-encode control characters before they
+      // reach the server, so simulate a stored name that already contains raw
+      // CR/LF (e.g. from a client that doesn't sanitize) via a direct DB write.
+      const prisma = app.get(PrismaService);
+      await prisma.recording.update({
+        where: { id: recordingId },
+        data: { originalName: 'clip\r\nX-Injected: evil.mp4' },
+      });
+
+      const contentRes = await request(app.getHttpServer())
+        .get(`/meetings/${meetingId}/recordings/${recordingId}/content`)
+        .set('Authorization', `Bearer ${accessToken}`)
+        .expect(200);
+
+      const disposition = contentRes.headers['content-disposition'];
+      expect(disposition).not.toContain('\r');
+      expect(disposition).not.toContain('\n');
+      expect(disposition).toContain('clipX-Injected: evil.mp4');
     });
   });
 
