@@ -4,20 +4,39 @@ import {
   Get,
   Param,
   Post,
+  Query,
+  Res,
+  StreamableFile,
   UploadedFile,
   UseGuards,
   UseInterceptors,
 } from '@nestjs/common';
 import { CommandBus, QueryBus } from '@nestjs/cqrs';
 import { FileInterceptor } from '@nestjs/platform-express';
+import { createReadStream } from 'fs';
+import type { Response } from 'express';
 import type { AuthenticatedUser } from '../auth/auth.types';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { UploadRecordingCommand } from './commands/upload-recording.command';
+import { GetRecordingContentQuery } from './queries/get-recording-content.query';
 import { GetRecordingsByMeetingQuery } from './queries/get-recordings-by-meeting.query';
 import { DEFAULT_MAX_UPLOAD_SIZE_BYTES } from './recordings.constants';
-import { RecordingListItemResult, RecordingResult } from './recordings.types';
+import {
+  RecordingContentResult,
+  RecordingListItemResult,
+  RecordingResult,
+} from './recordings.types';
 import { recordingsStorage } from './recordings.storage';
+
+function buildContentDisposition(
+  type: 'inline' | 'attachment',
+  filename: string,
+): string {
+  const fallback = filename.replace(/"/g, '');
+  const encoded = encodeURIComponent(filename);
+  return `${type}; filename="${fallback}"; filename*=UTF-8''${encoded}`;
+}
 
 @UseGuards(JwtAuthGuard)
 @Controller('meetings/:meetingId/recordings')
@@ -56,5 +75,29 @@ export class RecordingsController {
     return this.commandBus.execute(
       new UploadRecordingCommand(meetingId, user.sub, file),
     );
+  }
+
+  @Get(':id/content')
+  async content(
+    @Param('meetingId') meetingId: string,
+    @Param('id') id: string,
+    @Query('download') download: string | undefined,
+    @CurrentUser() user: AuthenticatedUser,
+    @Res({ passthrough: true }) res: Response,
+  ): Promise<StreamableFile> {
+    const recording: RecordingContentResult = await this.queryBus.execute(
+      new GetRecordingContentQuery(meetingId, id, user.sub, user.email),
+    );
+
+    res.set({
+      'Content-Type': recording.mimeType,
+      'Content-Length': recording.size.toString(),
+      'Content-Disposition': buildContentDisposition(
+        download ? 'attachment' : 'inline',
+        recording.originalName,
+      ),
+    });
+
+    return new StreamableFile(createReadStream(recording.storagePath));
   }
 }

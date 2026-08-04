@@ -267,4 +267,94 @@ describe('Recordings (e2e)', () => {
         .expect(401);
     });
   });
+
+  describe('/meetings/:meetingId/recordings/:id/content (GET)', () => {
+    const uploadAndGetId = async (
+      meetingId: string,
+      accessToken: string,
+    ): Promise<string> => {
+      const res = await uploadRecording(meetingId, accessToken).expect(201);
+      return (res.body as RecordingResponseBody).id;
+    };
+
+    it('streams the file inline for the meeting owner', async () => {
+      const { accessToken } = await registerAndGetToken();
+      const meetingId = await createMeeting(accessToken);
+      const recordingId = await uploadAndGetId(meetingId, accessToken);
+
+      const res = await request(app.getHttpServer())
+        .get(`/meetings/${meetingId}/recordings/${recordingId}/content`)
+        .set('Authorization', `Bearer ${accessToken}`)
+        .expect(200);
+
+      expect(res.headers['content-type']).toBe('video/mp4');
+      expect(res.headers['content-disposition']).toContain('inline');
+      expect(res.headers['content-disposition']).toContain('clip.mp4');
+      expect((res.body as Buffer).toString()).toBe('fake video content');
+    });
+
+    it('streams the file as an attachment when download=true', async () => {
+      const { accessToken } = await registerAndGetToken();
+      const meetingId = await createMeeting(accessToken);
+      const recordingId = await uploadAndGetId(meetingId, accessToken);
+
+      const res = await request(app.getHttpServer())
+        .get(
+          `/meetings/${meetingId}/recordings/${recordingId}/content?download=true`,
+        )
+        .set('Authorization', `Bearer ${accessToken}`)
+        .expect(200);
+
+      expect(res.headers['content-disposition']).toContain('attachment');
+      expect(res.headers['content-disposition']).toContain('clip.mp4');
+    });
+
+    it('allows a meeting participant to view the content', async () => {
+      const owner = await registerAndGetToken();
+      const participant = await registerAndGetToken();
+      const meetingId = await createMeeting(owner.accessToken, [
+        participant.email,
+      ]);
+      const recordingId = await uploadAndGetId(meetingId, owner.accessToken);
+
+      const res = await request(app.getHttpServer())
+        .get(`/meetings/${meetingId}/recordings/${recordingId}/content`)
+        .set('Authorization', `Bearer ${participant.accessToken}`)
+        .expect(200);
+
+      expect((res.body as Buffer).toString()).toBe('fake video content');
+    });
+
+    it('rejects a user who is neither owner nor participant', async () => {
+      const owner = await registerAndGetToken();
+      const meetingId = await createMeeting(owner.accessToken);
+      const recordingId = await uploadAndGetId(meetingId, owner.accessToken);
+      const stranger = await registerAndGetToken();
+
+      return request(app.getHttpServer())
+        .get(`/meetings/${meetingId}/recordings/${recordingId}/content`)
+        .set('Authorization', `Bearer ${stranger.accessToken}`)
+        .expect(404);
+    });
+
+    it('rejects a recording that does not exist', async () => {
+      const { accessToken } = await registerAndGetToken();
+      const meetingId = await createMeeting(accessToken);
+
+      return request(app.getHttpServer())
+        .get(`/meetings/${meetingId}/recordings/${randomUUID()}/content`)
+        .set('Authorization', `Bearer ${accessToken}`)
+        .expect(404);
+    });
+
+    it('rejects the request when no access token is provided', async () => {
+      const { accessToken } = await registerAndGetToken();
+      const meetingId = await createMeeting(accessToken);
+      const recordingId = await uploadAndGetId(meetingId, accessToken);
+
+      return request(app.getHttpServer())
+        .get(`/meetings/${meetingId}/recordings/${recordingId}/content`)
+        .expect(401);
+    });
+  });
 });
