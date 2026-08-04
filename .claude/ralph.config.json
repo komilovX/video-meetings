@@ -1,8 +1,20 @@
 {
     "active": true,
-    "milestone": "1-bosqich: Backend — Ma'lumotlar modeli, yuklash va ro'yxat (Tracer Bullet)",
     "maxIterations": 10,
-    "maxTurns": 50,
-    "branch": "feature/phase-1",
-    "prompt": ".claude/ralph.md faylini oʻqing va undagi qoidalarga amal qiling. {milestone} milestone'idan navbatdagi ochiq Issue-ni oling va uni {branch} branchda amalga oshiring."
+    "maxTurns": 500,
+    "prompt": ".claude/ralph.md faylini oʻqing va undagi qoidalarga amal qiling. {milestone} milestone'idan navbatdagi ochiq Issue-ni oling va uni {branch} branchda amalga oshiring.",
+    "phases": [
+    {
+      "milestone": "2-bosqich: Backend — Yuklab olish, ijro etish va o'chirish",
+      "branch": "feature/phase-2"
+    },
+    {
+      "milestone": "3-bosqich: Frontend — Uchrashuv sahifasi va fayl yuklash",
+      "branch": "feature/phase-3"
+    },
+    {
+      "milestone": "4-bosqich: Frontend — Fayllar ro'yxati, pleer, yuklab olish va o'chirish",
+      "branch": "feature/phase-4"
+    }
+  ]
 }

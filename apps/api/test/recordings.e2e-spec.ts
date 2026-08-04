@@ -1,9 +1,12 @@
 import { randomUUID } from 'crypto';
+import { readdirSync } from 'fs';
 import { Test, TestingModule } from '@nestjs/testing';
 import { INestApplication, ValidationPipe } from '@nestjs/common';
 import request from 'supertest';
 import { App } from 'supertest/types';
 import { AppModule } from './../src/app.module';
+import { PrismaService } from './../src/prisma/prisma.service';
+import { RECORDINGS_UPLOAD_DIR } from './../src/recordings/recordings.storage';
 
 interface AuthResponseBody {
   accessToken: string;
@@ -265,6 +268,252 @@ describe('Recordings (e2e)', () => {
       return request(app.getHttpServer())
         .get(`/meetings/${meetingId}/recordings`)
         .expect(401);
+    });
+  });
+
+  describe('/meetings/:meetingId/recordings/:id/content (GET)', () => {
+    const uploadAndGetId = async (
+      meetingId: string,
+      accessToken: string,
+    ): Promise<string> => {
+      const res = await uploadRecording(meetingId, accessToken).expect(201);
+      return (res.body as RecordingResponseBody).id;
+    };
+
+    it('streams the file inline for the meeting owner', async () => {
+      const { accessToken } = await registerAndGetToken();
+      const meetingId = await createMeeting(accessToken);
+      const recordingId = await uploadAndGetId(meetingId, accessToken);
+
+      const res = await request(app.getHttpServer())
+        .get(`/meetings/${meetingId}/recordings/${recordingId}/content`)
+        .set('Authorization', `Bearer ${accessToken}`)
+        .expect(200);
+
+      expect(res.headers['content-type']).toBe('video/mp4');
+      expect(res.headers['content-disposition']).toContain('inline');
+      expect(res.headers['content-disposition']).toContain('clip.mp4');
+      expect((res.body as Buffer).toString()).toBe('fake video content');
+    });
+
+    it('streams the file as an attachment when download=true', async () => {
+      const { accessToken } = await registerAndGetToken();
+      const meetingId = await createMeeting(accessToken);
+      const recordingId = await uploadAndGetId(meetingId, accessToken);
+
+      const res = await request(app.getHttpServer())
+        .get(
+          `/meetings/${meetingId}/recordings/${recordingId}/content?download=true`,
+        )
+        .set('Authorization', `Bearer ${accessToken}`)
+        .expect(200);
+
+      expect(res.headers['content-disposition']).toContain('attachment');
+      expect(res.headers['content-disposition']).toContain('clip.mp4');
+    });
+
+    it('streams the file inline when download=false', async () => {
+      const { accessToken } = await registerAndGetToken();
+      const meetingId = await createMeeting(accessToken);
+      const recordingId = await uploadAndGetId(meetingId, accessToken);
+
+      const res = await request(app.getHttpServer())
+        .get(
+          `/meetings/${meetingId}/recordings/${recordingId}/content?download=false`,
+        )
+        .set('Authorization', `Bearer ${accessToken}`)
+        .expect(200);
+
+      expect(res.headers['content-disposition']).toContain('inline');
+    });
+
+    it('allows a meeting participant to view the content', async () => {
+      const owner = await registerAndGetToken();
+      const participant = await registerAndGetToken();
+      const meetingId = await createMeeting(owner.accessToken, [
+        participant.email,
+      ]);
+      const recordingId = await uploadAndGetId(meetingId, owner.accessToken);
+
+      const res = await request(app.getHttpServer())
+        .get(`/meetings/${meetingId}/recordings/${recordingId}/content`)
+        .set('Authorization', `Bearer ${participant.accessToken}`)
+        .expect(200);
+
+      expect((res.body as Buffer).toString()).toBe('fake video content');
+    });
+
+    it('rejects a user who is neither owner nor participant', async () => {
+      const owner = await registerAndGetToken();
+      const meetingId = await createMeeting(owner.accessToken);
+      const recordingId = await uploadAndGetId(meetingId, owner.accessToken);
+      const stranger = await registerAndGetToken();
+
+      return request(app.getHttpServer())
+        .get(`/meetings/${meetingId}/recordings/${recordingId}/content`)
+        .set('Authorization', `Bearer ${stranger.accessToken}`)
+        .expect(404);
+    });
+
+    it('rejects a recording that does not exist', async () => {
+      const { accessToken } = await registerAndGetToken();
+      const meetingId = await createMeeting(accessToken);
+
+      return request(app.getHttpServer())
+        .get(`/meetings/${meetingId}/recordings/${randomUUID()}/content`)
+        .set('Authorization', `Bearer ${accessToken}`)
+        .expect(404);
+    });
+
+    it('rejects the request when no access token is provided', async () => {
+      const { accessToken } = await registerAndGetToken();
+      const meetingId = await createMeeting(accessToken);
+      const recordingId = await uploadAndGetId(meetingId, accessToken);
+
+      return request(app.getHttpServer())
+        .get(`/meetings/${meetingId}/recordings/${recordingId}/content`)
+        .expect(401);
+    });
+
+    it('strips control characters from the filename in Content-Disposition', async () => {
+      const { accessToken } = await registerAndGetToken();
+      const meetingId = await createMeeting(accessToken);
+      const recordingId = await uploadAndGetId(meetingId, accessToken);
+
+      // Some multipart clients percent-encode control characters before they
+      // reach the server, so simulate a stored name that already contains raw
+      // CR/LF (e.g. from a client that doesn't sanitize) via a direct DB write.
+      const prisma = app.get(PrismaService);
+      await prisma.recording.update({
+        where: { id: recordingId },
+        data: { originalName: 'clip\r\nX-Injected: evil.mp4' },
+      });
+
+      const contentRes = await request(app.getHttpServer())
+        .get(`/meetings/${meetingId}/recordings/${recordingId}/content`)
+        .set('Authorization', `Bearer ${accessToken}`)
+        .expect(200);
+
+      const disposition = contentRes.headers['content-disposition'];
+      expect(disposition).not.toContain('\r');
+      expect(disposition).not.toContain('\n');
+      expect(disposition).toContain('clipX-Injected: evil.mp4');
+    });
+  });
+
+  describe('/meetings/:meetingId/recordings/:id (DELETE)', () => {
+    const uploadAndGetId = async (
+      meetingId: string,
+      accessToken: string,
+    ): Promise<string> => {
+      const res = await uploadRecording(meetingId, accessToken).expect(201);
+      return (res.body as RecordingResponseBody).id;
+    };
+
+    it('deletes the recording and its file for the meeting owner', async () => {
+      const { accessToken } = await registerAndGetToken();
+      const meetingId = await createMeeting(accessToken);
+      const recordingId = await uploadAndGetId(meetingId, accessToken);
+      const fileCountBefore = readdirSync(RECORDINGS_UPLOAD_DIR).length;
+
+      await request(app.getHttpServer())
+        .delete(`/meetings/${meetingId}/recordings/${recordingId}`)
+        .set('Authorization', `Bearer ${accessToken}`)
+        .expect(204);
+
+      expect(readdirSync(RECORDINGS_UPLOAD_DIR)).toHaveLength(
+        fileCountBefore - 1,
+      );
+
+      const listRes = await request(app.getHttpServer())
+        .get(`/meetings/${meetingId}/recordings`)
+        .set('Authorization', `Bearer ${accessToken}`)
+        .expect(200);
+      expect(listRes.body as RecordingListItemResponseBody[]).toHaveLength(0);
+
+      await request(app.getHttpServer())
+        .get(`/meetings/${meetingId}/recordings/${recordingId}/content`)
+        .set('Authorization', `Bearer ${accessToken}`)
+        .expect(404);
+    });
+
+    it('rejects deletion from a user who is not the meeting owner', async () => {
+      const owner = await registerAndGetToken();
+      const meetingId = await createMeeting(owner.accessToken);
+      const recordingId = await uploadAndGetId(meetingId, owner.accessToken);
+      const stranger = await registerAndGetToken();
+
+      await request(app.getHttpServer())
+        .delete(`/meetings/${meetingId}/recordings/${recordingId}`)
+        .set('Authorization', `Bearer ${stranger.accessToken}`)
+        .expect(403);
+
+      const listRes = await request(app.getHttpServer())
+        .get(`/meetings/${meetingId}/recordings`)
+        .set('Authorization', `Bearer ${owner.accessToken}`)
+        .expect(200);
+      expect(listRes.body as RecordingListItemResponseBody[]).toHaveLength(1);
+    });
+
+    it('rejects deletion from a meeting participant who is not the owner', async () => {
+      const owner = await registerAndGetToken();
+      const participant = await registerAndGetToken();
+      const meetingId = await createMeeting(owner.accessToken, [
+        participant.email,
+      ]);
+      const recordingId = await uploadAndGetId(meetingId, owner.accessToken);
+
+      return request(app.getHttpServer())
+        .delete(`/meetings/${meetingId}/recordings/${recordingId}`)
+        .set('Authorization', `Bearer ${participant.accessToken}`)
+        .expect(403);
+    });
+
+    it('rejects deletion of a recording that does not exist', async () => {
+      const { accessToken } = await registerAndGetToken();
+      const meetingId = await createMeeting(accessToken);
+
+      return request(app.getHttpServer())
+        .delete(`/meetings/${meetingId}/recordings/${randomUUID()}`)
+        .set('Authorization', `Bearer ${accessToken}`)
+        .expect(404);
+    });
+
+    it('rejects deletion for a meeting that does not exist', async () => {
+      const { accessToken } = await registerAndGetToken();
+
+      return request(app.getHttpServer())
+        .delete(`/meetings/${randomUUID()}/recordings/${randomUUID()}`)
+        .set('Authorization', `Bearer ${accessToken}`)
+        .expect(404);
+    });
+
+    it('rejects the request when no access token is provided', async () => {
+      const { accessToken } = await registerAndGetToken();
+      const meetingId = await createMeeting(accessToken);
+      const recordingId = await uploadAndGetId(meetingId, accessToken);
+
+      return request(app.getHttpServer())
+        .delete(`/meetings/${meetingId}/recordings/${recordingId}`)
+        .expect(401);
+    });
+
+    it('returns 404 instead of 500 for a concurrent double delete', async () => {
+      const { accessToken } = await registerAndGetToken();
+      const meetingId = await createMeeting(accessToken);
+      const recordingId = await uploadAndGetId(meetingId, accessToken);
+
+      const [first, second] = await Promise.all([
+        request(app.getHttpServer())
+          .delete(`/meetings/${meetingId}/recordings/${recordingId}`)
+          .set('Authorization', `Bearer ${accessToken}`),
+        request(app.getHttpServer())
+          .delete(`/meetings/${meetingId}/recordings/${recordingId}`)
+          .set('Authorization', `Bearer ${accessToken}`),
+      ]);
+
+      const statuses = [first.status, second.status].sort();
+      expect(statuses).toEqual([204, 404]);
     });
   });
 });

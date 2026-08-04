@@ -16,3 +16,10 @@ export interface RecordingListItemResult {
   createdAt: Date;
   uploaderEmail: string;
 }
+
+export interface RecordingContentResult {
+  storagePath: string;
+  originalName: string;
+  mimeType: string;
+  size: number;
+}
