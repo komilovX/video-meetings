@@ -11,6 +11,7 @@ import {
   type Meeting,
 } from '@/lib/api';
 import { AppHeader } from '@/components/app-header';
+import { RecordingUpload } from '@/components/recording-upload';
 
 export const metadata: Metadata = {
   title: 'Uchrashuv tafsilotlari',
@@ -144,6 +145,20 @@ export default async function MeetingPage({
               ) : (
                 <p className="text-sm text-muted">Ishtirokchilar yoʻq.</p>
               )}
+            </Card.Content>
+          </Card>
+        ) : null}
+
+        {meeting?.isOwner ? (
+          <Card className="w-full">
+            <Card.Header>
+              <Card.Title className="text-base">Yozuv yuklash</Card.Title>
+              <Card.Description>
+                Uchrashuv video yoki audio yozuvini yuklang.
+              </Card.Description>
+            </Card.Header>
+            <Card.Content>
+              <RecordingUpload meetingId={meeting.id} />
             </Card.Content>
           </Card>
         ) : null}

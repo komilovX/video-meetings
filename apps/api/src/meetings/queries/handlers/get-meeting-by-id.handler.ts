@@ -29,6 +29,7 @@ export class GetMeetingByIdHandler implements IQueryHandler<
       title: meeting.title,
       date: meeting.date,
       participants: meeting.participants,
+      isOwner: meeting.ownerId === query.ownerId,
     };
   }
 }

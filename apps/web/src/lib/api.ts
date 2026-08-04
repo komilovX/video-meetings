@@ -7,6 +7,7 @@ export interface Meeting {
   title: string;
   date: string;
   participants: string[];
+  isOwner: boolean;
 }
 
 export function formatMeetingDate(dateString: string) {
