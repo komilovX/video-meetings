@@ -471,5 +471,23 @@ describe('Recordings (e2e)', () => {
         .delete(`/meetings/${meetingId}/recordings/${recordingId}`)
         .expect(401);
     });
+
+    it('returns 404 instead of 500 for a concurrent double delete', async () => {
+      const { accessToken } = await registerAndGetToken();
+      const meetingId = await createMeeting(accessToken);
+      const recordingId = await uploadAndGetId(meetingId, accessToken);
+
+      const [first, second] = await Promise.all([
+        request(app.getHttpServer())
+          .delete(`/meetings/${meetingId}/recordings/${recordingId}`)
+          .set('Authorization', `Bearer ${accessToken}`),
+        request(app.getHttpServer())
+          .delete(`/meetings/${meetingId}/recordings/${recordingId}`)
+          .set('Authorization', `Bearer ${accessToken}`),
+      ]);
+
+      const statuses = [first.status, second.status].sort();
+      expect(statuses).toEqual([204, 404]);
+    });
   });
 });

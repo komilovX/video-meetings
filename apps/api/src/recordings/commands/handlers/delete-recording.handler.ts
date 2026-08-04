@@ -1,6 +1,7 @@
-import { ForbiddenException, NotFoundException } from '@nestjs/common';
+import { ForbiddenException, Logger, NotFoundException } from '@nestjs/common';
 import { CommandHandler, ICommandHandler } from '@nestjs/cqrs';
 import { unlink } from 'fs/promises';
+import { Prisma } from '../../../../generated/prisma/client';
 import { PrismaService } from '../../../prisma/prisma.service';
 import { DeleteRecordingCommand } from '../delete-recording.command';
 
@@ -9,6 +10,8 @@ export class DeleteRecordingHandler implements ICommandHandler<
   DeleteRecordingCommand,
   void
 > {
+  private readonly logger = new Logger(DeleteRecordingHandler.name);
+
   constructor(private readonly prisma: PrismaService) {}
 
   async execute(command: DeleteRecordingCommand): Promise<void> {
@@ -29,7 +32,27 @@ export class DeleteRecordingHandler implements ICommandHandler<
       );
     }
 
-    await this.prisma.recording.delete({ where: { id: recordingId } });
-    await unlink(recording.storagePath).catch(() => undefined);
+    try {
+      await this.prisma.recording.delete({ where: { id: recordingId } });
+    } catch (error) {
+      if (
+        error instanceof Prisma.PrismaClientKnownRequestError &&
+        error.code === 'P2025'
+      ) {
+        throw new NotFoundException('Recording not found');
+      }
+      throw error;
+    }
+
+    await unlink(recording.storagePath).catch(
+      (error: NodeJS.ErrnoException) => {
+        if (error.code === 'ENOENT') {
+          return;
+        }
+        this.logger.warn(
+          `Failed to remove recording file ${recording.storagePath}: ${error.message}`,
+        );
+      },
+    );
   }
 }
