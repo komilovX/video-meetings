@@ -1,9 +1,11 @@
 import { randomUUID } from 'crypto';
+import { readdirSync } from 'fs';
 import { Test, TestingModule } from '@nestjs/testing';
 import { INestApplication, ValidationPipe } from '@nestjs/common';
 import request from 'supertest';
 import { App } from 'supertest/types';
 import { AppModule } from './../src/app.module';
+import { RECORDINGS_UPLOAD_DIR } from './../src/recordings/recordings.storage';
 
 interface AuthResponseBody {
   accessToken: string;
@@ -369,6 +371,104 @@ describe('Recordings (e2e)', () => {
 
       return request(app.getHttpServer())
         .get(`/meetings/${meetingId}/recordings/${recordingId}/content`)
+        .expect(401);
+    });
+  });
+
+  describe('/meetings/:meetingId/recordings/:id (DELETE)', () => {
+    const uploadAndGetId = async (
+      meetingId: string,
+      accessToken: string,
+    ): Promise<string> => {
+      const res = await uploadRecording(meetingId, accessToken).expect(201);
+      return (res.body as RecordingResponseBody).id;
+    };
+
+    it('deletes the recording and its file for the meeting owner', async () => {
+      const { accessToken } = await registerAndGetToken();
+      const meetingId = await createMeeting(accessToken);
+      const recordingId = await uploadAndGetId(meetingId, accessToken);
+      const fileCountBefore = readdirSync(RECORDINGS_UPLOAD_DIR).length;
+
+      await request(app.getHttpServer())
+        .delete(`/meetings/${meetingId}/recordings/${recordingId}`)
+        .set('Authorization', `Bearer ${accessToken}`)
+        .expect(204);
+
+      expect(readdirSync(RECORDINGS_UPLOAD_DIR)).toHaveLength(
+        fileCountBefore - 1,
+      );
+
+      const listRes = await request(app.getHttpServer())
+        .get(`/meetings/${meetingId}/recordings`)
+        .set('Authorization', `Bearer ${accessToken}`)
+        .expect(200);
+      expect(listRes.body as RecordingListItemResponseBody[]).toHaveLength(0);
+
+      await request(app.getHttpServer())
+        .get(`/meetings/${meetingId}/recordings/${recordingId}/content`)
+        .set('Authorization', `Bearer ${accessToken}`)
+        .expect(404);
+    });
+
+    it('rejects deletion from a user who is not the meeting owner', async () => {
+      const owner = await registerAndGetToken();
+      const meetingId = await createMeeting(owner.accessToken);
+      const recordingId = await uploadAndGetId(meetingId, owner.accessToken);
+      const stranger = await registerAndGetToken();
+
+      await request(app.getHttpServer())
+        .delete(`/meetings/${meetingId}/recordings/${recordingId}`)
+        .set('Authorization', `Bearer ${stranger.accessToken}`)
+        .expect(403);
+
+      const listRes = await request(app.getHttpServer())
+        .get(`/meetings/${meetingId}/recordings`)
+        .set('Authorization', `Bearer ${owner.accessToken}`)
+        .expect(200);
+      expect(listRes.body as RecordingListItemResponseBody[]).toHaveLength(1);
+    });
+
+    it('rejects deletion from a meeting participant who is not the owner', async () => {
+      const owner = await registerAndGetToken();
+      const participant = await registerAndGetToken();
+      const meetingId = await createMeeting(owner.accessToken, [
+        participant.email,
+      ]);
+      const recordingId = await uploadAndGetId(meetingId, owner.accessToken);
+
+      return request(app.getHttpServer())
+        .delete(`/meetings/${meetingId}/recordings/${recordingId}`)
+        .set('Authorization', `Bearer ${participant.accessToken}`)
+        .expect(403);
+    });
+
+    it('rejects deletion of a recording that does not exist', async () => {
+      const { accessToken } = await registerAndGetToken();
+      const meetingId = await createMeeting(accessToken);
+
+      return request(app.getHttpServer())
+        .delete(`/meetings/${meetingId}/recordings/${randomUUID()}`)
+        .set('Authorization', `Bearer ${accessToken}`)
+        .expect(404);
+    });
+
+    it('rejects deletion for a meeting that does not exist', async () => {
+      const { accessToken } = await registerAndGetToken();
+
+      return request(app.getHttpServer())
+        .delete(`/meetings/${randomUUID()}/recordings/${randomUUID()}`)
+        .set('Authorization', `Bearer ${accessToken}`)
+        .expect(404);
+    });
+
+    it('rejects the request when no access token is provided', async () => {
+      const { accessToken } = await registerAndGetToken();
+      const meetingId = await createMeeting(accessToken);
+      const recordingId = await uploadAndGetId(meetingId, accessToken);
+
+      return request(app.getHttpServer())
+        .delete(`/meetings/${meetingId}/recordings/${recordingId}`)
         .expect(401);
     });
   });

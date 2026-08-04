@@ -1,7 +1,10 @@
 import {
   BadRequestException,
   Controller,
+  Delete,
   Get,
+  HttpCode,
+  HttpStatus,
   Param,
   Post,
   Query,
@@ -18,6 +21,7 @@ import type { Response } from 'express';
 import type { AuthenticatedUser } from '../auth/auth.types';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
+import { DeleteRecordingCommand } from './commands/delete-recording.command';
 import { UploadRecordingCommand } from './commands/upload-recording.command';
 import { GetRecordingContentQuery } from './queries/get-recording-content.query';
 import { GetRecordingsByMeetingQuery } from './queries/get-recordings-by-meeting.query';
@@ -99,5 +103,17 @@ export class RecordingsController {
     });
 
     return new StreamableFile(createReadStream(recording.storagePath));
+  }
+
+  @Delete(':id')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  remove(
+    @Param('meetingId') meetingId: string,
+    @Param('id') id: string,
+    @CurrentUser() user: AuthenticatedUser,
+  ): Promise<void> {
+    return this.commandBus.execute(
+      new DeleteRecordingCommand(meetingId, id, user.sub),
+    );
   }
 }
