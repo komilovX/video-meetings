@@ -9,19 +9,35 @@ generator client {
 }
 
 model User {
-  id           String    @id @default(uuid())
-  email        String    @unique
+  id           String      @id @default(uuid())
+  email        String      @unique
   passwordHash String
-  createdAt    DateTime  @default(now())
+  createdAt    DateTime    @default(now())
   meetings     Meeting[]
+  recordings   Recording[]
 }
 
 model Meeting {
-  id           String   @id @default(uuid())
+  id           String      @id @default(uuid())
   title        String
   date         DateTime
   participants String[]
   ownerId      String
-  owner        User     @relation(fields: [ownerId], references: [id])
+  owner        User        @relation(fields: [ownerId], references: [id])
+  createdAt    DateTime    @default(now())
+  recordings   Recording[]
+}
+
+model Recording {
+  id           String   @id @default(uuid())
+  meetingId    String
+  meeting      Meeting  @relation(fields: [meetingId], references: [id])
+  uploaderId   String
+  uploader     User     @relation(fields: [uploaderId], references: [id])
+  fileName     String
+  originalName String
+  mimeType     String
+  size         Int
+  storagePath  String
   createdAt    DateTime @default(now())
 }

@@ -1,0 +1,8 @@
+{
+    "active": true,
+    "milestone": "1-bosqich: Backend — Ma'lumotlar modeli, yuklash va ro'yxat (Tracer Bullet)",
+    "maxIterations": 10,
+    "maxTurns": 50,
+    "branch": "feature/phase-1",
+    "prompt": ".claude/ralph.md faylini oʻqing va undagi qoidalarga amal qiling. {milestone} milestone'idan navbatdagi ochiq Issue-ni oling va uni {branch} branchda amalga oshiring."
+}

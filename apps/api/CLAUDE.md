@@ -42,6 +42,7 @@ Run from this directory, or from the repo root with `--workspace=api`.
 - `src/auth/` — token issuance/verification (CQRS) + `JwtAuthGuard` / `@CurrentUser()` shared by other feature modules
 - `src/users/` — user persistence (CQRS): create user, find user by email
 - `src/meetings/` — meetings CRUD (CQRS)
+- `src/recordings/` — recording upload (CQRS), nested under a meeting
 - `src/prisma/` — global `PrismaModule` / `PrismaService` (Postgres via `@prisma/adapter-pg`)
 - `prisma/schema.prisma` + `prisma/migrations/` — Prisma schema and migrations
 - `test/` — e2e tests (Jest config in `test/jest-e2e.json`)
@@ -91,8 +92,24 @@ from the validated `CreateMeetingDto` plus `@CurrentUser().sub` (the owner id fr
 and executes it via `CommandBus`. `CreateMeetingHandler` (`@CommandHandler(CreateMeetingCommand)`)
 is the only code that calls `prisma.meeting.create(...)`. Reads follow the same shape:
 `GetMeetingsQuery`/`GetMeetingsHandler` list a user's meetings, `GetMeetingByIdQuery`/
-`GetMeetingByIdHandler` fetch one and throw `NotFoundException` if it's missing or owned
-by someone else.
+`GetMeetingByIdHandler` fetch one and throw `NotFoundException` if it's missing, or if the
+caller is neither the owner nor listed in `participants`.
+
+**`recordings`:** `POST /meetings/:meetingId/recordings` (`RecordingsController.upload()`)
+accepts a `multipart/form-data` upload via `FileInterceptor('file', ...)`, storing the file
+to disk with `multer.diskStorage` (`recordings.storage.ts`, directory configurable via
+`RECORDINGS_UPLOAD_DIR`, default `<cwd>/uploads/recordings`) before dispatching an
+`UploadRecordingCommand`. `UploadRecordingHandler` is the only place that calls
+`prisma.recording.create(...)`; it throws `NotFoundException` if the meeting doesn't exist,
+`ForbiddenException` if the caller isn't `meeting.ownerId` (an upload is a write, so unlike
+`GetMeetingByIdHandler` it doesn't need to mask existence), and `BadRequestException` for a
+disallowed MIME type (`video/*`/`audio/*` only) or a file over `RECORDING_MAX_UPLOAD_SIZE_BYTES`
+(default 500MB, capped at Postgres's 32-bit `Int` max since `Recording.size` is an `Int`). The
+same default size is also passed to `FileInterceptor`'s `limits.fileSize` as a transport-level
+ceiling, so multer stops writing to disk once the hard limit is hit rather than relying solely
+on the handler's post-write check. Since multer's interceptor runs before the handler, a
+rejected upload's file has already been written to disk — the handler deletes it via `unlink`
+before throwing.
 
 ## Auth / Users split
 

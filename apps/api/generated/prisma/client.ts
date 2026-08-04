@@ -49,3 +49,8 @@ export type User = Prisma.UserModel
  * 
  */
 export type Meeting = Prisma.MeetingModel
+/**
+ * Model Recording
+ * 
+ */
+export type Recording = Prisma.RecordingModel

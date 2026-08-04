@@ -187,6 +187,7 @@ export type MeetingWhereInput = {
   ownerId?: Prisma.StringFilter<"Meeting"> | string
   createdAt?: Prisma.DateTimeFilter<"Meeting"> | Date | string
   owner?: Prisma.XOR<Prisma.UserScalarRelationFilter, Prisma.UserWhereInput>
+  recordings?: Prisma.RecordingListRelationFilter
 }
 
 export type MeetingOrderByWithRelationInput = {
@@ -197,6 +198,7 @@ export type MeetingOrderByWithRelationInput = {
   ownerId?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   owner?: Prisma.UserOrderByWithRelationInput
+  recordings?: Prisma.RecordingOrderByRelationAggregateInput
 }
 
 export type MeetingWhereUniqueInput = Prisma.AtLeast<{
@@ -210,6 +212,7 @@ export type MeetingWhereUniqueInput = Prisma.AtLeast<{
   ownerId?: Prisma.StringFilter<"Meeting"> | string
   createdAt?: Prisma.DateTimeFilter<"Meeting"> | Date | string
   owner?: Prisma.XOR<Prisma.UserScalarRelationFilter, Prisma.UserWhereInput>
+  recordings?: Prisma.RecordingListRelationFilter
 }, "id">
 
 export type MeetingOrderByWithAggregationInput = {
@@ -243,6 +246,7 @@ export type MeetingCreateInput = {
   participants?: Prisma.MeetingCreateparticipantsInput | string[]
   createdAt?: Date | string
   owner: Prisma.UserCreateNestedOneWithoutMeetingsInput
+  recordings?: Prisma.RecordingCreateNestedManyWithoutMeetingInput
 }
 
 export type MeetingUncheckedCreateInput = {
@@ -252,6 +256,7 @@ export type MeetingUncheckedCreateInput = {
   participants?: Prisma.MeetingCreateparticipantsInput | string[]
   ownerId: string
   createdAt?: Date | string
+  recordings?: Prisma.RecordingUncheckedCreateNestedManyWithoutMeetingInput
 }
 
 export type MeetingUpdateInput = {
@@ -261,6 +266,7 @@ export type MeetingUpdateInput = {
   participants?: Prisma.MeetingUpdateparticipantsInput | string[]
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   owner?: Prisma.UserUpdateOneRequiredWithoutMeetingsNestedInput
+  recordings?: Prisma.RecordingUpdateManyWithoutMeetingNestedInput
 }
 
 export type MeetingUncheckedUpdateInput = {
@@ -270,6 +276,7 @@ export type MeetingUncheckedUpdateInput = {
   participants?: Prisma.MeetingUpdateparticipantsInput | string[]
   ownerId?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  recordings?: Prisma.RecordingUncheckedUpdateManyWithoutMeetingNestedInput
 }
 
 export type MeetingCreateManyInput = {
@@ -341,6 +348,11 @@ export type MeetingMinOrderByAggregateInput = {
   createdAt?: Prisma.SortOrder
 }
 
+export type MeetingScalarRelationFilter = {
+  is?: Prisma.MeetingWhereInput
+  isNot?: Prisma.MeetingWhereInput
+}
+
 export type MeetingCreateNestedManyWithoutOwnerInput = {
   create?: Prisma.XOR<Prisma.MeetingCreateWithoutOwnerInput, Prisma.MeetingUncheckedCreateWithoutOwnerInput> | Prisma.MeetingCreateWithoutOwnerInput[] | Prisma.MeetingUncheckedCreateWithoutOwnerInput[]
   connectOrCreate?: Prisma.MeetingCreateOrConnectWithoutOwnerInput | Prisma.MeetingCreateOrConnectWithoutOwnerInput[]
@@ -392,12 +404,27 @@ export type MeetingUpdateparticipantsInput = {
   push?: string | string[]
 }
 
+export type MeetingCreateNestedOneWithoutRecordingsInput = {
+  create?: Prisma.XOR<Prisma.MeetingCreateWithoutRecordingsInput, Prisma.MeetingUncheckedCreateWithoutRecordingsInput>
+  connectOrCreate?: Prisma.MeetingCreateOrConnectWithoutRecordingsInput
+  connect?: Prisma.MeetingWhereUniqueInput
+}
+
+export type MeetingUpdateOneRequiredWithoutRecordingsNestedInput = {
+  create?: Prisma.XOR<Prisma.MeetingCreateWithoutRecordingsInput, Prisma.MeetingUncheckedCreateWithoutRecordingsInput>
+  connectOrCreate?: Prisma.MeetingCreateOrConnectWithoutRecordingsInput
+  upsert?: Prisma.MeetingUpsertWithoutRecordingsInput
+  connect?: Prisma.MeetingWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.MeetingUpdateToOneWithWhereWithoutRecordingsInput, Prisma.MeetingUpdateWithoutRecordingsInput>, Prisma.MeetingUncheckedUpdateWithoutRecordingsInput>
+}
+
 export type MeetingCreateWithoutOwnerInput = {
   id?: string
   title: string
   date: Date | string
   participants?: Prisma.MeetingCreateparticipantsInput | string[]
   createdAt?: Date | string
+  recordings?: Prisma.RecordingCreateNestedManyWithoutMeetingInput
 }
 
 export type MeetingUncheckedCreateWithoutOwnerInput = {
@@ -406,6 +433,7 @@ export type MeetingUncheckedCreateWithoutOwnerInput = {
   date: Date | string
   participants?: Prisma.MeetingCreateparticipantsInput | string[]
   createdAt?: Date | string
+  recordings?: Prisma.RecordingUncheckedCreateNestedManyWithoutMeetingInput
 }
 
 export type MeetingCreateOrConnectWithoutOwnerInput = {
@@ -446,6 +474,58 @@ export type MeetingScalarWhereInput = {
   createdAt?: Prisma.DateTimeFilter<"Meeting"> | Date | string
 }
 
+export type MeetingCreateWithoutRecordingsInput = {
+  id?: string
+  title: string
+  date: Date | string
+  participants?: Prisma.MeetingCreateparticipantsInput | string[]
+  createdAt?: Date | string
+  owner: Prisma.UserCreateNestedOneWithoutMeetingsInput
+}
+
+export type MeetingUncheckedCreateWithoutRecordingsInput = {
+  id?: string
+  title: string
+  date: Date | string
+  participants?: Prisma.MeetingCreateparticipantsInput | string[]
+  ownerId: string
+  createdAt?: Date | string
+}
+
+export type MeetingCreateOrConnectWithoutRecordingsInput = {
+  where: Prisma.MeetingWhereUniqueInput
+  create: Prisma.XOR<Prisma.MeetingCreateWithoutRecordingsInput, Prisma.MeetingUncheckedCreateWithoutRecordingsInput>
+}
+
+export type MeetingUpsertWithoutRecordingsInput = {
+  update: Prisma.XOR<Prisma.MeetingUpdateWithoutRecordingsInput, Prisma.MeetingUncheckedUpdateWithoutRecordingsInput>
+  create: Prisma.XOR<Prisma.MeetingCreateWithoutRecordingsInput, Prisma.MeetingUncheckedCreateWithoutRecordingsInput>
+  where?: Prisma.MeetingWhereInput
+}
+
+export type MeetingUpdateToOneWithWhereWithoutRecordingsInput = {
+  where?: Prisma.MeetingWhereInput
+  data: Prisma.XOR<Prisma.MeetingUpdateWithoutRecordingsInput, Prisma.MeetingUncheckedUpdateWithoutRecordingsInput>
+}
+
+export type MeetingUpdateWithoutRecordingsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  title?: Prisma.StringFieldUpdateOperationsInput | string
+  date?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  participants?: Prisma.MeetingUpdateparticipantsInput | string[]
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  owner?: Prisma.UserUpdateOneRequiredWithoutMeetingsNestedInput
+}
+
+export type MeetingUncheckedUpdateWithoutRecordingsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  title?: Prisma.StringFieldUpdateOperationsInput | string
+  date?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  participants?: Prisma.MeetingUpdateparticipantsInput | string[]
+  ownerId?: Prisma.StringFieldUpdateOperationsInput | string
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+}
+
 export type MeetingCreateManyOwnerInput = {
   id?: string
   title: string
@@ -460,6 +540,7 @@ export type MeetingUpdateWithoutOwnerInput = {
   date?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   participants?: Prisma.MeetingUpdateparticipantsInput | string[]
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  recordings?: Prisma.RecordingUpdateManyWithoutMeetingNestedInput
 }
 
 export type MeetingUncheckedUpdateWithoutOwnerInput = {
@@ -468,6 +549,7 @@ export type MeetingUncheckedUpdateWithoutOwnerInput = {
   date?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   participants?: Prisma.MeetingUpdateparticipantsInput | string[]
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  recordings?: Prisma.RecordingUncheckedUpdateManyWithoutMeetingNestedInput
 }
 
 export type MeetingUncheckedUpdateManyWithoutOwnerInput = {
@@ -479,6 +561,35 @@ export type MeetingUncheckedUpdateManyWithoutOwnerInput = {
 }
 
 
+/**
+ * Count Type MeetingCountOutputType
+ */
+
+export type MeetingCountOutputType = {
+  recordings: number
+}
+
+export type MeetingCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  recordings?: boolean | MeetingCountOutputTypeCountRecordingsArgs
+}
+
+/**
+ * MeetingCountOutputType without action
+ */
+export type MeetingCountOutputTypeDefaultArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the MeetingCountOutputType
+   */
+  select?: Prisma.MeetingCountOutputTypeSelect<ExtArgs> | null
+}
+
+/**
+ * MeetingCountOutputType without action
+ */
+export type MeetingCountOutputTypeCountRecordingsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.RecordingWhereInput
+}
+
 
 export type MeetingSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
@@ -488,6 +599,8 @@ export type MeetingSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs 
   ownerId?: boolean
   createdAt?: boolean
   owner?: boolean | Prisma.UserDefaultArgs<ExtArgs>
+  recordings?: boolean | Prisma.Meeting$recordingsArgs<ExtArgs>
+  _count?: boolean | Prisma.MeetingCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["meeting"]>
 
 export type MeetingSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
@@ -522,6 +635,8 @@ export type MeetingSelectScalar = {
 export type MeetingOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "title" | "date" | "participants" | "ownerId" | "createdAt", ExtArgs["result"]["meeting"]>
 export type MeetingInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   owner?: boolean | Prisma.UserDefaultArgs<ExtArgs>
+  recordings?: boolean | Prisma.Meeting$recordingsArgs<ExtArgs>
+  _count?: boolean | Prisma.MeetingCountOutputTypeDefaultArgs<ExtArgs>
 }
 export type MeetingIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   owner?: boolean | Prisma.UserDefaultArgs<ExtArgs>
@@ -534,6 +649,7 @@ export type $MeetingPayload<ExtArgs extends runtime.Types.Extensions.InternalArg
   name: "Meeting"
   objects: {
     owner: Prisma.$UserPayload<ExtArgs>
+    recordings: Prisma.$RecordingPayload<ExtArgs>[]
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
@@ -937,6 +1053,7 @@ readonly fields: MeetingFieldRefs;
 export interface Prisma__MeetingClient<T, Null = never, ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
   readonly [Symbol.toStringTag]: "PrismaPromise"
   owner<T extends Prisma.UserDefaultArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.UserDefaultArgs<ExtArgs>>): Prisma.Prisma__UserClient<runtime.Types.Result.GetResult<Prisma.$UserPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
+  recordings<T extends Prisma.Meeting$recordingsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Meeting$recordingsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$RecordingPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -1370,6 +1487,30 @@ export type MeetingDeleteManyArgs<ExtArgs extends runtime.Types.Extensions.Inter
    * Limit how many Meetings to delete.
    */
   limit?: number
+}
+
+/**
+ * Meeting.recordings
+ */
+export type Meeting$recordingsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the Recording
+   */
+  select?: Prisma.RecordingSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the Recording
+   */
+  omit?: Prisma.RecordingOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.RecordingInclude<ExtArgs> | null
+  where?: Prisma.RecordingWhereInput
+  orderBy?: Prisma.RecordingOrderByWithRelationInput | Prisma.RecordingOrderByWithRelationInput[]
+  cursor?: Prisma.RecordingWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.RecordingScalarFieldEnum | Prisma.RecordingScalarFieldEnum[]
 }
 
 /**
