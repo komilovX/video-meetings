@@ -21,6 +21,15 @@ interface RecordingResponseBody {
   size: number;
 }
 
+interface RecordingListItemResponseBody {
+  id: string;
+  originalName: string;
+  mimeType: string;
+  size: number;
+  createdAt: string;
+  uploaderEmail: string;
+}
+
 describe('Recordings (e2e)', () => {
   let app: INestApplication<App>;
 
@@ -40,19 +49,34 @@ describe('Recordings (e2e)', () => {
     return { email, accessToken: (res.body as AuthResponseBody).accessToken };
   };
 
-  const createMeeting = async (accessToken: string): Promise<string> => {
+  const createMeeting = async (
+    accessToken: string,
+    participants: string[] = [],
+  ): Promise<string> => {
     const res = await request(app.getHttpServer())
       .post('/meetings')
       .set('Authorization', `Bearer ${accessToken}`)
       .send({
         title: 'Sprint Planning',
         date: '2026-08-05T10:00:00.000Z',
-        participants: [],
+        participants,
       })
       .expect(201);
 
     return (res.body as MeetingResponseBody).id;
   };
+
+  const uploadRecording = (
+    meetingId: string,
+    accessToken: string,
+  ): request.Test =>
+    request(app.getHttpServer())
+      .post(`/meetings/${meetingId}/recordings`)
+      .set('Authorization', `Bearer ${accessToken}`)
+      .attach('file', Buffer.from('fake video content'), {
+        filename: 'clip.mp4',
+        contentType: 'video/mp4',
+      });
 
   beforeEach(async () => {
     const moduleFixture: TestingModule = await Test.createTestingModule({
@@ -174,6 +198,73 @@ describe('Recordings (e2e)', () => {
           contentType: 'video/mp4',
         })
         .expect(404);
+    });
+  });
+
+  describe('/meetings/:meetingId/recordings (GET)', () => {
+    it('lists recordings for the meeting owner', async () => {
+      const { accessToken } = await registerAndGetToken();
+      const meetingId = await createMeeting(accessToken);
+      await uploadRecording(meetingId, accessToken).expect(201);
+
+      const res = await request(app.getHttpServer())
+        .get(`/meetings/${meetingId}/recordings`)
+        .set('Authorization', `Bearer ${accessToken}`)
+        .expect(200);
+
+      const body = res.body as RecordingListItemResponseBody[];
+      expect(body).toHaveLength(1);
+      expect(body[0].originalName).toBe('clip.mp4');
+      expect(body[0].mimeType).toBe('video/mp4');
+      expect(body[0].size).toBeGreaterThan(0);
+      expect(typeof body[0].createdAt).toBe('string');
+    });
+
+    it('lists recordings for a meeting participant', async () => {
+      const owner = await registerAndGetToken();
+      const participant = await registerAndGetToken();
+      const meetingId = await createMeeting(owner.accessToken, [
+        participant.email,
+      ]);
+      await uploadRecording(meetingId, owner.accessToken).expect(201);
+
+      const res = await request(app.getHttpServer())
+        .get(`/meetings/${meetingId}/recordings`)
+        .set('Authorization', `Bearer ${participant.accessToken}`)
+        .expect(200);
+
+      const body = res.body as RecordingListItemResponseBody[];
+      expect(body).toHaveLength(1);
+      expect(body[0].uploaderEmail).toBe(owner.email);
+    });
+
+    it('rejects listing for a user who is neither owner nor participant', async () => {
+      const owner = await registerAndGetToken();
+      const meetingId = await createMeeting(owner.accessToken);
+      const stranger = await registerAndGetToken();
+
+      return request(app.getHttpServer())
+        .get(`/meetings/${meetingId}/recordings`)
+        .set('Authorization', `Bearer ${stranger.accessToken}`)
+        .expect(404);
+    });
+
+    it('rejects listing recordings for a meeting that does not exist', async () => {
+      const { accessToken } = await registerAndGetToken();
+
+      return request(app.getHttpServer())
+        .get(`/meetings/${randomUUID()}/recordings`)
+        .set('Authorization', `Bearer ${accessToken}`)
+        .expect(404);
+    });
+
+    it('rejects the request when no access token is provided', async () => {
+      const { accessToken } = await registerAndGetToken();
+      const meetingId = await createMeeting(accessToken);
+
+      return request(app.getHttpServer())
+        .get(`/meetings/${meetingId}/recordings`)
+        .expect(401);
     });
   });
 });

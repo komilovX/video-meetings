@@ -2,13 +2,15 @@ import { Module } from '@nestjs/common';
 import { CqrsModule } from '@nestjs/cqrs';
 import { AuthModule } from '../auth/auth.module';
 import { UploadRecordingHandler } from './commands/handlers/upload-recording.handler';
+import { GetRecordingsByMeetingHandler } from './queries/handlers/get-recordings-by-meeting.handler';
 import { RecordingsController } from './recordings.controller';
 
 const CommandHandlers = [UploadRecordingHandler];
+const QueryHandlers = [GetRecordingsByMeetingHandler];
 
 @Module({
   imports: [CqrsModule, AuthModule],
   controllers: [RecordingsController],
-  providers: [...CommandHandlers],
+  providers: [...CommandHandlers, ...QueryHandlers],
 })
 export class RecordingsModule {}
