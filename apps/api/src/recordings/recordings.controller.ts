@@ -93,7 +93,7 @@ export class RecordingsController {
       'Content-Type': recording.mimeType,
       'Content-Length': recording.size.toString(),
       'Content-Disposition': buildContentDisposition(
-        download ? 'attachment' : 'inline',
+        download === 'true' ? 'attachment' : 'inline',
         recording.originalName,
       ),
     });

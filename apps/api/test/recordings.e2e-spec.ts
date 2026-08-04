@@ -309,6 +309,21 @@ describe('Recordings (e2e)', () => {
       expect(res.headers['content-disposition']).toContain('clip.mp4');
     });
 
+    it('streams the file inline when download=false', async () => {
+      const { accessToken } = await registerAndGetToken();
+      const meetingId = await createMeeting(accessToken);
+      const recordingId = await uploadAndGetId(meetingId, accessToken);
+
+      const res = await request(app.getHttpServer())
+        .get(
+          `/meetings/${meetingId}/recordings/${recordingId}/content?download=false`,
+        )
+        .set('Authorization', `Bearer ${accessToken}`)
+        .expect(200);
+
+      expect(res.headers['content-disposition']).toContain('inline');
+    });
+
     it('allows a meeting participant to view the content', async () => {
       const owner = await registerAndGetToken();
       const participant = await registerAndGetToken();
