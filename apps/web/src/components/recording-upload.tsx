@@ -9,13 +9,39 @@ interface UploadErrorBody {
   message?: string | string[];
 }
 
+// Mirrors apps/api/src/recordings/recordings.constants.ts so invalid files are
+// rejected instantly, without waiting on a round trip to the server.
+const ALLOWED_MIME_TYPE_PATTERN = /^(video|audio)\//;
+const MAX_FILE_SIZE_BYTES = 500 * 1024 * 1024;
+
+const KNOWN_ERROR_TRANSLATIONS: Record<string, string> = {
+  'Only video or audio files are allowed':
+    'Faqat video yoki audio fayllarni yuklash mumkin.',
+  'File exceeds the maximum allowed size':
+    'Fayl hajmi ruxsat etilgan maksimal hajmdan katta.',
+  'File too large': 'Fayl hajmi ruxsat etilgan maksimal hajmdan katta.',
+};
+
+function validateFile(file: File): string | null {
+  if (!ALLOWED_MIME_TYPE_PATTERN.test(file.type)) {
+    return 'Faqat video yoki audio fayllarni yuklash mumkin.';
+  }
+  if (file.size > MAX_FILE_SIZE_BYTES) {
+    return 'Fayl hajmi ruxsat etilgan maksimal hajmdan katta.';
+  }
+  return null;
+}
+
 function parseErrorMessage(responseText: string): string {
   try {
     const body = JSON.parse(responseText) as UploadErrorBody;
     const message = Array.isArray(body.message)
       ? body.message.join(' ')
       : body.message;
-    return message ?? 'Faylni yuklashda xatolik yuz berdi.';
+    if (!message) {
+      return 'Faylni yuklashda xatolik yuz berdi.';
+    }
+    return KNOWN_ERROR_TRANSLATIONS[message] ?? message;
   } catch {
     return 'Faylni yuklashda xatolik yuz berdi.';
   }
@@ -24,10 +50,12 @@ function parseErrorMessage(responseText: string): string {
 export function RecordingUpload({ meetingId }: { meetingId: string }) {
   const inputRef = useRef<HTMLInputElement>(null);
   const xhrRef = useRef<XMLHttpRequest | null>(null);
+  const lastFileRef = useRef<File | null>(null);
   const [status, setStatus] = useState<UploadStatus>('idle');
   const [progress, setProgress] = useState(0);
   const [fileName, setFileName] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [canRetry, setCanRetry] = useState(false);
 
   useEffect(() => {
     return () => {
@@ -40,10 +68,26 @@ export function RecordingUpload({ meetingId }: { meetingId: string }) {
   }, []);
 
   function upload(file: File) {
+    if (status === 'uploading') {
+      return;
+    }
+
+    lastFileRef.current = file;
+
+    const validationError = validateFile(file);
+    if (validationError) {
+      setStatus('error');
+      setFileName(file.name);
+      setErrorMessage(validationError);
+      setCanRetry(false);
+      return;
+    }
+
     setStatus('uploading');
     setProgress(0);
     setFileName(file.name);
     setErrorMessage(null);
+    setCanRetry(false);
 
     const formData = new FormData();
     formData.append('file', file);
@@ -65,6 +109,10 @@ export function RecordingUpload({ meetingId }: { meetingId: string }) {
       } else {
         setStatus('error');
         setErrorMessage(parseErrorMessage(xhr.responseText));
+        // 4xx responses (bad format/size, forbidden, not found, ...) are
+        // deterministic — retrying the same file will fail again the same
+        // way. Only server-side (5xx) failures are worth retrying.
+        setCanRetry(xhr.status >= 500);
       }
     };
 
@@ -73,6 +121,7 @@ export function RecordingUpload({ meetingId }: { meetingId: string }) {
       setErrorMessage(
         'Tarmoq xatosi yuz berdi. Internet aloqangizni tekshirib, qaytadan urinib koʻring.',
       );
+      setCanRetry(true);
     };
 
     xhr.onabort = () => {
@@ -80,6 +129,7 @@ export function RecordingUpload({ meetingId }: { meetingId: string }) {
       setProgress(0);
       setFileName(null);
       setErrorMessage(null);
+      setCanRetry(false);
     };
 
     xhr.send(formData);
@@ -87,6 +137,12 @@ export function RecordingUpload({ meetingId }: { meetingId: string }) {
 
   function cancelUpload() {
     xhrRef.current?.abort();
+  }
+
+  function retryUpload() {
+    if (lastFileRef.current) {
+      upload(lastFileRef.current);
+    }
   }
 
   function handleFileChange(event: React.ChangeEvent<HTMLInputElement>) {
@@ -156,6 +212,11 @@ export function RecordingUpload({ meetingId }: { meetingId: string }) {
           <Alert.Content>
             <Alert.Description>{errorMessage}</Alert.Description>
           </Alert.Content>
+          {canRetry ? (
+            <Button onPress={retryUpload} size="sm" variant="outline">
+              Qayta urinish
+            </Button>
+          ) : null}
         </Alert>
       ) : null}
     </div>
