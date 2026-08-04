@@ -37,6 +37,8 @@ export class MeetingsController {
     @Param('id') id: string,
     @CurrentUser() user: AuthenticatedUser,
   ): Promise<MeetingResult> {
-    return this.queryBus.execute(new GetMeetingByIdQuery(id, user.sub));
+    return this.queryBus.execute(
+      new GetMeetingByIdQuery(id, user.sub, user.email),
+    );
   }
 }

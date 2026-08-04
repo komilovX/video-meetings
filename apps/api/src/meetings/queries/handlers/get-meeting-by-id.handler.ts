@@ -16,7 +16,11 @@ export class GetMeetingByIdHandler implements IQueryHandler<
       where: { id: query.id },
     });
 
-    if (!meeting || meeting.ownerId !== query.ownerId) {
+    if (
+      !meeting ||
+      (meeting.ownerId !== query.ownerId &&
+        !meeting.participants.includes(query.userEmail))
+    ) {
       throw new NotFoundException('Meeting not found');
     }
 

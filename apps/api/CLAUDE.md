@@ -92,8 +92,8 @@ from the validated `CreateMeetingDto` plus `@CurrentUser().sub` (the owner id fr
 and executes it via `CommandBus`. `CreateMeetingHandler` (`@CommandHandler(CreateMeetingCommand)`)
 is the only code that calls `prisma.meeting.create(...)`. Reads follow the same shape:
 `GetMeetingsQuery`/`GetMeetingsHandler` list a user's meetings, `GetMeetingByIdQuery`/
-`GetMeetingByIdHandler` fetch one and throw `NotFoundException` if it's missing or owned
-by someone else.
+`GetMeetingByIdHandler` fetch one and throw `NotFoundException` if it's missing, or if the
+caller is neither the owner nor listed in `participants`.
 
 **`recordings`:** `POST /meetings/:meetingId/recordings` (`RecordingsController.upload()`)
 accepts a `multipart/form-data` upload via `FileInterceptor('file', ...)`, storing the file

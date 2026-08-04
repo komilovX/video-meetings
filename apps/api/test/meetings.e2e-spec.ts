@@ -216,5 +216,48 @@ describe('Meetings (e2e)', () => {
         .get(`/meetings/${meetingId}`)
         .expect(401);
     });
+
+    it('allows a participant to view the meeting', async () => {
+      const owner = await registerAndGetToken();
+      const participant = await registerAndGetToken();
+      const payload = {
+        ...validMeetingPayload(),
+        participants: [participant.email],
+      };
+
+      const created = await request(app.getHttpServer())
+        .post('/meetings')
+        .set('Authorization', `Bearer ${owner.accessToken}`)
+        .send(payload)
+        .expect(201);
+
+      const meetingId = (created.body as MeetingResponseBody).id;
+
+      const res = await request(app.getHttpServer())
+        .get(`/meetings/${meetingId}`)
+        .set('Authorization', `Bearer ${participant.accessToken}`)
+        .expect(200);
+
+      const body = res.body as MeetingResponseBody;
+      expect(body.id).toBe(meetingId);
+    });
+
+    it('returns 404 for a user who is neither the owner nor a participant', async () => {
+      const owner = await registerAndGetToken();
+      const outsider = await registerAndGetToken();
+
+      const created = await request(app.getHttpServer())
+        .post('/meetings')
+        .set('Authorization', `Bearer ${owner.accessToken}`)
+        .send(validMeetingPayload())
+        .expect(201);
+
+      const meetingId = (created.body as MeetingResponseBody).id;
+
+      return request(app.getHttpServer())
+        .get(`/meetings/${meetingId}`)
+        .set('Authorization', `Bearer ${outsider.accessToken}`)
+        .expect(404);
+    });
   });
 });
