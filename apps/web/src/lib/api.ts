@@ -39,6 +39,22 @@ export function formatMeetingDate(dateString: string) {
   }).format(new Date(dateString));
 }
 
+const FILE_SIZE_UNITS = ['B', 'KB', 'MB', 'GB'];
+
+export function formatFileSize(bytes: number) {
+  if (bytes <= 0) {
+    return '0 B';
+  }
+
+  const exponent = Math.min(
+    Math.floor(Math.log(bytes) / Math.log(1024)),
+    FILE_SIZE_UNITS.length - 1,
+  );
+  const value = bytes / 1024 ** exponent;
+
+  return `${exponent === 0 ? value : value.toFixed(1)} ${FILE_SIZE_UNITS[exponent]}`;
+}
+
 export interface AccessTokenPayload {
   sub: string;
   email: string;
