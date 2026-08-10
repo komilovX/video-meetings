@@ -7,6 +7,36 @@ export interface Meeting {
   title: string;
   date: string;
   participants: string[];
+  isOwner: boolean;
+}
+
+export interface Recording {
+  id: string;
+  originalName: string;
+  mimeType: string;
+  size: number;
+  createdAt: string;
+  uploaderEmail: string;
+}
+
+export function getMeetingRecordings(meetingId: string, accessToken: string) {
+  return fetch(
+    `${API_URL}/meetings/${encodeURIComponent(meetingId)}/recordings`,
+    {
+      headers: { Authorization: `Bearer ${accessToken}` },
+      cache: 'no-store',
+    },
+  );
+}
+
+export function formatMeetingDate(dateString: string) {
+  return new Intl.DateTimeFormat('uz-UZ', {
+    day: '2-digit',
+    month: 'long',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  }).format(new Date(dateString));
 }
 
 export interface AccessTokenPayload {

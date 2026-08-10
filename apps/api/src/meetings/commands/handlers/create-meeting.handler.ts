@@ -27,6 +27,7 @@ export class CreateMeetingHandler implements ICommandHandler<
       title: meeting.title,
       date: meeting.date,
       participants: meeting.participants,
+      isOwner: true,
     };
   }
 }

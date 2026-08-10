@@ -14,6 +14,7 @@ interface MeetingResponseBody {
   title: string;
   date: string;
   participants: string[];
+  isOwner: boolean;
 }
 
 describe('Meetings (e2e)', () => {
@@ -190,6 +191,7 @@ describe('Meetings (e2e)', () => {
       const body = res.body as MeetingResponseBody;
       expect(body.id).toBe(meetingId);
       expect(body.title).toBe(payload.title);
+      expect(body.isOwner).toBe(true);
     });
 
     it('returns 404 when the meeting does not exist', async () => {
@@ -240,6 +242,7 @@ describe('Meetings (e2e)', () => {
 
       const body = res.body as MeetingResponseBody;
       expect(body.id).toBe(meetingId);
+      expect(body.isOwner).toBe(false);
     });
 
     it('returns 404 for a user who is neither the owner nor a participant', async () => {
