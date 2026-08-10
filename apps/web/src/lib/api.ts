@@ -36,6 +36,10 @@ export function formatMeetingDate(dateString: string) {
     year: 'numeric',
     hour: '2-digit',
     minute: '2-digit',
+    // Pinned so a client component renders the same string the server did —
+    // otherwise the server's timezone and the browser's disagree and React
+    // reports a hydration mismatch.
+    timeZone: 'Asia/Tashkent',
   }).format(new Date(dateString));
 }
 

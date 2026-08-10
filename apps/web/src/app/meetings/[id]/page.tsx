@@ -192,6 +192,7 @@ export default async function MeetingPage({
               ) : (
                 <RecordingsList
                   isOwner={meeting.isOwner}
+                  meetingId={meeting.id}
                   recordings={recordings}
                 />
               )}

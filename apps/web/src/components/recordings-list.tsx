@@ -1,3 +1,7 @@
+'use client';
+
+import { useState } from 'react';
+import { Alert, Button } from '@heroui/react';
 import { formatFileSize, formatMeetingDate, type Recording } from '@/lib/api';
 
 function VideoIcon() {
@@ -60,6 +64,39 @@ function FileIcon() {
   );
 }
 
+function PlayIcon() {
+  return (
+    <svg
+      aria-hidden="true"
+      className="size-4"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.75}
+      viewBox="0 0 24 24"
+    >
+      <path
+        d="M8 5.5a.5.5 0 0 1 .76-.43l10 6.5a.5.5 0 0 1 0 .86l-10 6.5a.5.5 0 0 1-.76-.43V5.5Z"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
+function CloseIcon() {
+  return (
+    <svg
+      aria-hidden="true"
+      className="size-4"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.75}
+      viewBox="0 0 24 24"
+    >
+      <path d="m6 6 12 12M18 6 6 18" strokeLinecap="round" />
+    </svg>
+  );
+}
+
 function RecordingIcon({ mimeType }: { mimeType: string }) {
   if (mimeType.startsWith('video/')) {
     return <VideoIcon />;
@@ -72,13 +109,75 @@ function RecordingIcon({ mimeType }: { mimeType: string }) {
   return <FileIcon />;
 }
 
+function isPlayable(mimeType: string) {
+  return mimeType.startsWith('video/') || mimeType.startsWith('audio/');
+}
+
+function RecordingPlayer({
+  meetingId,
+  recording,
+}: {
+  meetingId: string;
+  recording: Recording;
+}) {
+  const [hasError, setHasError] = useState(false);
+
+  const source = `/meetings/${encodeURIComponent(meetingId)}/recordings/${encodeURIComponent(recording.id)}/content`;
+
+  if (hasError) {
+    return (
+      <Alert status="danger">
+        <Alert.Indicator />
+        <Alert.Content>
+          <Alert.Description>
+            Bu faylni brauzerda ijro etib boʻlmadi — format
+            qoʻllab-quvvatlanmasligi yoki fayl yuklanmagan boʻlishi mumkin.
+          </Alert.Description>
+        </Alert.Content>
+      </Alert>
+    );
+  }
+
+  // `preload="metadata"` keeps the list light: only the duration is fetched
+  // until the user actually starts playback.
+  if (recording.mimeType.startsWith('video/')) {
+    return (
+      <video
+        autoPlay
+        className="aspect-video w-full rounded-lg bg-black"
+        controls
+        onError={() => setHasError(true)}
+        preload="metadata"
+        src={source}
+      />
+    );
+  }
+
+  return (
+    <audio
+      autoPlay
+      className="w-full"
+      controls
+      onError={() => setHasError(true)}
+      preload="metadata"
+      src={source}
+    />
+  );
+}
+
 export function RecordingsList({
+  meetingId,
   recordings,
   isOwner = false,
 }: {
+  meetingId: string;
   recordings: Recording[];
   isOwner?: boolean;
 }) {
+  // Only one recording plays at a time — opening another closes the previous
+  // player, so two files never overlap on the same page.
+  const [playingId, setPlayingId] = useState<string | null>(null);
+
   if (recordings.length === 0) {
     return (
       <p className="text-sm text-muted">
@@ -90,33 +189,56 @@ export function RecordingsList({
 
   return (
     <ul className="flex flex-col divide-y divide-border">
-      {recordings.map((recording) => (
-        <li
-          className="flex items-start gap-3 py-3 first:pt-0 last:pb-0"
-          key={recording.id}
-        >
-          <span className="mt-0.5 shrink-0 text-muted">
-            <RecordingIcon mimeType={recording.mimeType} />
-          </span>
-          <div className="min-w-0 flex-1">
-            <p
-              className="truncate text-sm font-medium text-foreground"
-              title={recording.originalName}
-            >
-              {recording.originalName}
-            </p>
-            <p className="mt-0.5 text-xs leading-relaxed break-words text-muted">
-              {formatFileSize(recording.size)}
-              {' · '}
-              <time dateTime={recording.createdAt}>
-                {formatMeetingDate(recording.createdAt)}
-              </time>
-              {' · '}
-              Yukladi: {recording.uploaderEmail}
-            </p>
-          </div>
-        </li>
-      ))}
+      {recordings.map((recording) => {
+        const isPlaying = playingId === recording.id;
+        const playerId = `recording-player-${recording.id}`;
+
+        return (
+          <li className="py-3 first:pt-0 last:pb-0" key={recording.id}>
+            <div className="flex items-start gap-3">
+              <span className="mt-0.5 shrink-0 text-muted">
+                <RecordingIcon mimeType={recording.mimeType} />
+              </span>
+              <div className="min-w-0 flex-1">
+                <p
+                  className="truncate text-sm font-medium text-foreground"
+                  title={recording.originalName}
+                >
+                  {recording.originalName}
+                </p>
+                <p className="mt-0.5 text-xs leading-relaxed break-words text-muted">
+                  {formatFileSize(recording.size)}
+                  {' · '}
+                  <time dateTime={recording.createdAt}>
+                    {formatMeetingDate(recording.createdAt)}
+                  </time>
+                  {' · '}
+                  Yukladi: {recording.uploaderEmail}
+                </p>
+              </div>
+              {isPlayable(recording.mimeType) ? (
+                <Button
+                  aria-controls={isPlaying ? playerId : undefined}
+                  aria-expanded={isPlaying}
+                  aria-label={`${isPlaying ? 'Yopish' : 'Ijro etish'}: ${recording.originalName}`}
+                  className="shrink-0 gap-1.5"
+                  onPress={() => setPlayingId(isPlaying ? null : recording.id)}
+                  variant="ghost"
+                >
+                  {isPlaying ? <CloseIcon /> : <PlayIcon />}
+                  {isPlaying ? 'Yopish' : 'Ijro etish'}
+                </Button>
+              ) : null}
+            </div>
+
+            {isPlaying ? (
+              <div className="mt-3 pl-8" id={playerId}>
+                <RecordingPlayer meetingId={meetingId} recording={recording} />
+              </div>
+            ) : null}
+          </li>
+        );
+      })}
     </ul>
   );
 }
