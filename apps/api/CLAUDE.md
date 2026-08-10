@@ -139,3 +139,8 @@ They only share message contracts (Command/Query classes), dispatched through th
   read the caller via `@CurrentUser()`; `JwtModule` is registered as `global: true` in
   `AuthModule` so any module can inject `JwtService`/use the guard without re-importing it.
 - Part of an npm workspaces monorepo; dependencies are installed from the repo root (`npm install` at `/`), not from within this directory.
+
+
+## Test User
+- Login: test@gmail.com
+- Password:  Password1!

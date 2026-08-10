@@ -35,3 +35,6 @@ pnpm-debug.log*
 
 # personal Claude Code settings
 .claude/settings.local.json
+
+# Ralph loop runtime log
+.claude/ralph.log
