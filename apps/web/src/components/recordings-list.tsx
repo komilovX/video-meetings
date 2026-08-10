@@ -1,6 +1,6 @@
 'use client';
 
-import { useId, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import {
   Alert,
@@ -9,7 +9,12 @@ import {
   Spinner,
   buttonVariants,
 } from '@heroui/react';
-import { formatFileSize, formatMeetingDate, type Recording } from '@/lib/api';
+import {
+  RECORDING_PLAY_PARAM,
+  formatFileSize,
+  formatMeetingDate,
+  type Recording,
+} from '@/lib/api';
 
 function recordingContentHref(meetingId: string, recordingId: string) {
   return `/meetings/${encodeURIComponent(meetingId)}/recordings/${encodeURIComponent(recordingId)}/content`;
@@ -170,9 +175,11 @@ function isPlayable(mimeType: string) {
 }
 
 function RecordingPlayer({
+  autoPlay,
   meetingId,
   recording,
 }: {
+  autoPlay: boolean;
   meetingId: string;
   recording: Recording;
 }) {
@@ -199,7 +206,7 @@ function RecordingPlayer({
   if (recording.mimeType.startsWith('video/')) {
     return (
       <video
-        autoPlay
+        autoPlay={autoPlay}
         className="aspect-video w-full rounded-lg bg-black"
         controls
         onError={() => setHasError(true)}
@@ -211,7 +218,7 @@ function RecordingPlayer({
 
   return (
     <audio
-      autoPlay
+      autoPlay={autoPlay}
       className="w-full"
       controls
       onError={() => setHasError(true)}
@@ -355,17 +362,65 @@ export function RecordingsList({
   meetingId,
   recordings,
   isOwner = false,
+  openRecordingId = null,
 }: {
   meetingId: string;
   recordings: Recording[];
   isOwner?: boolean;
+  openRecordingId?: string | null;
 }) {
   const router = useRouter();
   // Only one recording plays at a time — opening another closes the previous
   // player, so two files never overlap on the same page.
-  const [playingId, setPlayingId] = useState<string | null>(null);
+  //
+  // The open player is seeded from `?play=<id>` in the URL, which is what makes
+  // it survive a reload: the server already renders the player open, so the
+  // restored state is in the first paint instead of appearing a frame later.
+  // An id that no longer exists (or was never playable) is ignored — the URL
+  // outlives the file it points at.
+  const [playingId, setPlayingId] = useState<string | null>(() =>
+    recordings.some(
+      (recording) =>
+        recording.id === openRecordingId && isPlayable(recording.mimeType),
+    )
+      ? openRecordingId
+      : null,
+  );
+  // A reload restores which file is open, but must not start playing it on its
+  // own — only pressing "Ijro etish" does that.
+  const [shouldAutoPlay, setShouldAutoPlay] = useState(false);
   const [deletedIds, setDeletedIds] = useState<string[]>([]);
   const [deletedName, setDeletedName] = useState<string | null>(null);
+
+  // Mirror the open player into the URL so a reload can restore it. The native
+  // history API is used instead of `router.replace` on purpose: a router
+  // navigation re-renders the server component and remounts the player, which
+  // would interrupt playback on every open/close.
+  useEffect(() => {
+    const url = new URL(window.location.href);
+
+    if (url.searchParams.get(RECORDING_PLAY_PARAM) === playingId) {
+      return;
+    }
+
+    if (playingId) {
+      url.searchParams.set(RECORDING_PLAY_PARAM, playingId);
+    } else {
+      url.searchParams.delete(RECORDING_PLAY_PARAM);
+    }
+
+    window.history.replaceState(
+      null,
+      '',
+      `${url.pathname}${url.search}${url.hash}`,
+    );
+  }, [playingId]);
+
+  function togglePlayer(recordingId: string) {
+    const isOpen = playingId === recordingId;
+    setPlayingId(isOpen ? null : recordingId);
+    setShouldAutoPlay(!isOpen);
+  }
 
   // `recordings` is server-rendered, so a deleted row would linger until the
   // refresh round trip lands. Hiding it locally drops it on the same tick.
@@ -436,9 +491,7 @@ export function RecordingsList({
                         aria-expanded={isPlaying}
                         aria-label={`${isPlaying ? 'Yopish' : 'Ijro etish'}: ${recording.originalName}`}
                         className="gap-1.5"
-                        onPress={() =>
-                          setPlayingId(isPlaying ? null : recording.id)
-                        }
+                        onPress={() => togglePlayer(recording.id)}
                         variant="ghost"
                       >
                         {isPlaying ? <CloseIcon /> : <PlayIcon />}
@@ -476,6 +529,7 @@ export function RecordingsList({
                 {isPlaying ? (
                   <div className="mt-3 pl-8" id={playerId}>
                     <RecordingPlayer
+                      autoPlay={shouldAutoPlay}
                       meetingId={meetingId}
                       recording={recording}
                     />

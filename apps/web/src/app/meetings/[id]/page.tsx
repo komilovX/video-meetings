@@ -6,6 +6,7 @@ import { Alert, Card, Chip } from '@heroui/react';
 import {
   ACCESS_TOKEN_COOKIE,
   API_URL,
+  RECORDING_PLAY_PARAM,
   decodeAccessToken,
   formatMeetingDate,
   getMeetingRecordings,
@@ -42,10 +43,17 @@ function ArrowLeftIcon() {
 
 export default async function MeetingPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ id: string }>;
+  searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
 }) {
   const { id } = await params;
+
+  // Which recording the player was on is carried in the URL, so a reload
+  // renders it open server-side instead of collapsing the list.
+  const playParam = (await searchParams)[RECORDING_PLAY_PARAM];
+  const openRecordingId = typeof playParam === 'string' ? playParam : null;
 
   const cookieStore = await cookies();
   const accessToken = cookieStore.get(ACCESS_TOKEN_COOKIE)?.value;
@@ -193,6 +201,7 @@ export default async function MeetingPage({
                 <RecordingsList
                   isOwner={meeting.isOwner}
                   meetingId={meeting.id}
+                  openRecordingId={openRecordingId}
                   recordings={recordings}
                 />
               )}

@@ -19,6 +19,11 @@ export interface Recording {
   uploaderEmail: string;
 }
 
+// Which recording is open in the player is kept in the URL under this name, so
+// a page reload (or a shared link) reopens the same file. Both the server page
+// that reads it and the list component that writes it live off this constant.
+export const RECORDING_PLAY_PARAM = 'play';
+
 export function getMeetingRecordings(meetingId: string, accessToken: string) {
   return fetch(
     `${API_URL}/meetings/${encodeURIComponent(meetingId)}/recordings`,
