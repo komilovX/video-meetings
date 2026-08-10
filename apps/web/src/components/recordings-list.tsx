@@ -1,7 +1,14 @@
 'use client';
 
-import { useState } from 'react';
-import { Alert, Button, buttonVariants } from '@heroui/react';
+import { useId, useState } from 'react';
+import { useRouter } from 'next/navigation';
+import {
+  Alert,
+  AlertDialog,
+  Button,
+  Spinner,
+  buttonVariants,
+} from '@heroui/react';
 import { formatFileSize, formatMeetingDate, type Recording } from '@/lib/api';
 
 function recordingContentHref(meetingId: string, recordingId: string) {
@@ -121,6 +128,31 @@ function DownloadIcon() {
   );
 }
 
+function TrashIcon() {
+  return (
+    <svg
+      aria-hidden="true"
+      className="size-4"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.75}
+      viewBox="0 0 24 24"
+    >
+      <path d="M4 7h16" strokeLinecap="round" />
+      <path
+        d="M9 7V5.5A1.5 1.5 0 0 1 10.5 4h3A1.5 1.5 0 0 1 15 5.5V7"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M6.5 7h11l-.8 11.6a1.5 1.5 0 0 1-1.5 1.4H8.8a1.5 1.5 0 0 1-1.5-1.4L6.5 7Z"
+        strokeLinejoin="round"
+      />
+      <path d="M10.5 11v5M13.5 11v5" strokeLinecap="round" />
+    </svg>
+  );
+}
+
 function RecordingIcon({ mimeType }: { mimeType: string }) {
   if (mimeType.startsWith('video/')) {
     return <VideoIcon />;
@@ -189,6 +221,136 @@ function RecordingPlayer({
   );
 }
 
+// The API answers in English; map by status instead of translating its text, so
+// a reworded backend message can never leak into the UI untranslated.
+const DELETE_ERROR_MESSAGES: Record<number, string> = {
+  401: 'Sessiya tugagan. Qaytadan tizimga kiring.',
+  403: 'Faqat uchrashuv egasi yozuvni oʻchira oladi.',
+  502: 'Serverga ulanib boʻlmadi. Backend ishga tushirilganiga ishonch hosil qiling.',
+};
+
+function RecordingDeleteButton({
+  meetingId,
+  recording,
+  onDeleted,
+}: {
+  meetingId: string;
+  recording: Recording;
+  onDeleted: (recording: Recording) => void;
+}) {
+  const descriptionId = useId();
+  const [isConfirmOpen, setIsConfirmOpen] = useState(false);
+  const [isDeleting, setIsDeleting] = useState(false);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+
+  async function deleteRecording() {
+    setIsDeleting(true);
+    setErrorMessage(null);
+
+    let response: Response;
+    try {
+      response = await fetch(
+        `/meetings/${encodeURIComponent(meetingId)}/recordings/${encodeURIComponent(recording.id)}`,
+        { method: 'DELETE' },
+      );
+    } catch {
+      setIsDeleting(false);
+      setErrorMessage(
+        'Tarmoq xatosi yuz berdi. Internet aloqangizni tekshirib, qaytadan urinib koʻring.',
+      );
+      return;
+    }
+
+    setIsDeleting(false);
+
+    // 404 means somebody else already deleted it — the state the user asked
+    // for, so treat it as success rather than an error to retry.
+    if (response.ok || response.status === 404) {
+      setIsConfirmOpen(false);
+      onDeleted(recording);
+      return;
+    }
+
+    // The dialog stays open on failure: the message lands next to the button
+    // that failed, and pressing it again is the retry.
+    setErrorMessage(
+      DELETE_ERROR_MESSAGES[response.status] ??
+        'Faylni oʻchirishda xatolik yuz berdi. Keyinroq qaytadan urinib koʻring.',
+    );
+  }
+
+  return (
+    <AlertDialog.Root
+      isOpen={isConfirmOpen}
+      // Deleting is irreversible, so the dialog stays put while the request is
+      // in flight — no closing it by Escape or by pressing the trigger.
+      onOpenChange={(isOpen) => {
+        if (isDeleting) {
+          return;
+        }
+        setErrorMessage(null);
+        setIsConfirmOpen(isOpen);
+      }}
+    >
+      <Button
+        aria-label={`Oʻchirish: ${recording.originalName}`}
+        className="gap-1.5"
+        variant="danger-soft"
+      >
+        <TrashIcon />
+        Oʻchirish
+      </Button>
+
+      <AlertDialog.Backdrop isKeyboardDismissDisabled={false}>
+        <AlertDialog.Container size="sm">
+          <AlertDialog.Dialog aria-describedby={descriptionId}>
+            <AlertDialog.Header>
+              <AlertDialog.Icon status="danger" />
+              <AlertDialog.Heading>Fayl oʻchirilsinmi?</AlertDialog.Heading>
+            </AlertDialog.Header>
+            <AlertDialog.Body className="flex flex-col gap-3">
+              <p className="text-sm break-words text-muted" id={descriptionId}>
+                «{recording.originalName}» butunlay oʻchiriladi. Bu amalni ortga
+                qaytarib boʻlmaydi.
+              </p>
+              {errorMessage ? (
+                <Alert role="alert" status="danger">
+                  <Alert.Indicator />
+                  <Alert.Content>
+                    <Alert.Description>{errorMessage}</Alert.Description>
+                  </Alert.Content>
+                </Alert>
+              ) : null}
+            </AlertDialog.Body>
+            <AlertDialog.Footer>
+              <Button
+                isDisabled={isDeleting}
+                onPress={() => setIsConfirmOpen(false)}
+                variant="tertiary"
+              >
+                Bekor qilish
+              </Button>
+              <Button
+                className="gap-1.5"
+                isDisabled={isDeleting}
+                onPress={deleteRecording}
+                variant="danger"
+              >
+                {isDeleting ? <Spinner color="current" size="sm" /> : null}
+                {isDeleting
+                  ? 'Oʻchirilmoqda...'
+                  : errorMessage
+                    ? 'Qayta urinish'
+                    : 'Oʻchirish'}
+              </Button>
+            </AlertDialog.Footer>
+          </AlertDialog.Dialog>
+        </AlertDialog.Container>
+      </AlertDialog.Backdrop>
+    </AlertDialog.Root>
+  );
+}
+
 export function RecordingsList({
   meetingId,
   recordings,
@@ -198,94 +360,132 @@ export function RecordingsList({
   recordings: Recording[];
   isOwner?: boolean;
 }) {
+  const router = useRouter();
   // Only one recording plays at a time — opening another closes the previous
   // player, so two files never overlap on the same page.
   const [playingId, setPlayingId] = useState<string | null>(null);
+  const [deletedIds, setDeletedIds] = useState<string[]>([]);
+  const [deletedName, setDeletedName] = useState<string | null>(null);
 
-  if (recordings.length === 0) {
-    return (
-      <p className="text-sm text-muted">
-        Hozircha yuklangan fayllar yoʻq.
-        {isOwner ? ' Birinchi yozuvni quyidagi shakl orqali yuklang.' : ''}
-      </p>
-    );
+  // `recordings` is server-rendered, so a deleted row would linger until the
+  // refresh round trip lands. Hiding it locally drops it on the same tick.
+  const visibleRecordings = recordings.filter(
+    (recording) => !deletedIds.includes(recording.id),
+  );
+
+  function handleDeleted(recording: Recording) {
+    setDeletedIds((ids) => [...ids, recording.id]);
+    setDeletedName(recording.originalName);
+    setPlayingId((id) => (id === recording.id ? null : id));
+    router.refresh();
   }
 
   return (
-    <ul className="flex flex-col divide-y divide-border">
-      {recordings.map((recording) => {
-        const isPlaying = playingId === recording.id;
-        const playerId = `recording-player-${recording.id}`;
+    <div className="flex flex-col gap-3">
+      {/* A row silently disappearing tells a sighted user the delete worked;
+          the live region is how everyone else finds out. */}
+      {deletedName ? (
+        <Alert aria-live="polite" role="status" status="success">
+          <Alert.Indicator />
+          <Alert.Content>
+            <Alert.Description>«{deletedName}» oʻchirildi.</Alert.Description>
+          </Alert.Content>
+        </Alert>
+      ) : null}
 
-        return (
-          <li className="py-3 first:pt-0 last:pb-0" key={recording.id}>
-            <div className="flex flex-wrap items-start gap-3">
-              <span className="mt-0.5 shrink-0 text-muted">
-                <RecordingIcon mimeType={recording.mimeType} />
-              </span>
-              <div className="min-w-0 flex-1">
-                <p
-                  className="truncate text-sm font-medium text-foreground"
-                  title={recording.originalName}
-                >
-                  {recording.originalName}
-                </p>
-                <p className="mt-0.5 text-xs leading-relaxed break-words text-muted">
-                  {formatFileSize(recording.size)}
-                  {' · '}
-                  <time dateTime={recording.createdAt}>
-                    {formatMeetingDate(recording.createdAt)}
-                  </time>
-                  {' · '}
-                  Yukladi: {recording.uploaderEmail}
-                </p>
-              </div>
-              {/* Narrow viewports cannot fit two labelled buttons next to the
+      {visibleRecordings.length === 0 ? (
+        <p className="text-sm text-muted">
+          Hozircha yuklangan fayllar yoʻq.
+          {isOwner ? ' Birinchi yozuvni quyidagi shakl orqali yuklang.' : ''}
+        </p>
+      ) : (
+        <ul className="flex flex-col divide-y divide-border">
+          {visibleRecordings.map((recording) => {
+            const isPlaying = playingId === recording.id;
+            const playerId = `recording-player-${recording.id}`;
+
+            return (
+              <li className="py-3 first:pt-0 last:pb-0" key={recording.id}>
+                <div className="flex flex-wrap items-start gap-3">
+                  <span className="mt-0.5 shrink-0 text-muted">
+                    <RecordingIcon mimeType={recording.mimeType} />
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <p
+                      className="truncate text-sm font-medium text-foreground"
+                      title={recording.originalName}
+                    >
+                      {recording.originalName}
+                    </p>
+                    <p className="mt-0.5 text-xs leading-relaxed break-words text-muted">
+                      {formatFileSize(recording.size)}
+                      {' · '}
+                      <time dateTime={recording.createdAt}>
+                        {formatMeetingDate(recording.createdAt)}
+                      </time>
+                      {' · '}
+                      Yukladi: {recording.uploaderEmail}
+                    </p>
+                  </div>
+                  {/* Narrow viewports cannot fit the labelled buttons next to the
                   file name, so the actions wrap onto their own row there. */}
-              <div className="flex w-full shrink-0 items-center justify-end gap-2 sm:w-auto">
-                {isPlayable(recording.mimeType) ? (
-                  <Button
-                    aria-controls={isPlaying ? playerId : undefined}
-                    aria-expanded={isPlaying}
-                    aria-label={`${isPlaying ? 'Yopish' : 'Ijro etish'}: ${recording.originalName}`}
-                    className="gap-1.5"
-                    onPress={() =>
-                      setPlayingId(isPlaying ? null : recording.id)
-                    }
-                    variant="ghost"
-                  >
-                    {isPlaying ? <CloseIcon /> : <PlayIcon />}
-                    {isPlaying ? 'Yopish' : 'Ijro etish'}
-                  </Button>
-                ) : null}
+                  <div className="flex w-full shrink-0 flex-wrap items-center justify-end gap-2 sm:w-auto">
+                    {isPlayable(recording.mimeType) ? (
+                      <Button
+                        aria-controls={isPlaying ? playerId : undefined}
+                        aria-expanded={isPlaying}
+                        aria-label={`${isPlaying ? 'Yopish' : 'Ijro etish'}: ${recording.originalName}`}
+                        className="gap-1.5"
+                        onPress={() =>
+                          setPlayingId(isPlaying ? null : recording.id)
+                        }
+                        variant="ghost"
+                      >
+                        {isPlaying ? <CloseIcon /> : <PlayIcon />}
+                        {isPlaying ? 'Yopish' : 'Ijro etish'}
+                      </Button>
+                    ) : null}
 
-                {/* A plain anchor rather than a fetch + Blob: the API answers
+                    {/* A plain anchor rather than a fetch + Blob: the API answers
                     with `Content-Disposition: attachment`, so the browser
                     streams straight to disk instead of buffering a file that
                     may be hundreds of megabytes in memory. */}
-                <a
-                  aria-label={`Yuklab olish: ${recording.originalName}`}
-                  className={buttonVariants({
-                    className: 'gap-1.5',
-                    variant: 'ghost',
-                  })}
-                  download={recording.originalName}
-                  href={`${recordingContentHref(meetingId, recording.id)}?download=true`}
-                >
-                  <DownloadIcon />
-                  Yuklab olish
-                </a>
-              </div>
-            </div>
+                    <a
+                      aria-label={`Yuklab olish: ${recording.originalName}`}
+                      className={buttonVariants({
+                        className: 'gap-1.5',
+                        variant: 'ghost',
+                      })}
+                      download={recording.originalName}
+                      href={`${recordingContentHref(meetingId, recording.id)}?download=true`}
+                    >
+                      <DownloadIcon />
+                      Yuklab olish
+                    </a>
 
-            {isPlaying ? (
-              <div className="mt-3 pl-8" id={playerId}>
-                <RecordingPlayer meetingId={meetingId} recording={recording} />
-              </div>
-            ) : null}
-          </li>
-        );
-      })}
-    </ul>
+                    {isOwner ? (
+                      <RecordingDeleteButton
+                        meetingId={meetingId}
+                        onDeleted={handleDeleted}
+                        recording={recording}
+                      />
+                    ) : null}
+                  </div>
+                </div>
+
+                {isPlaying ? (
+                  <div className="mt-3 pl-8" id={playerId}>
+                    <RecordingPlayer
+                      meetingId={meetingId}
+                      recording={recording}
+                    />
+                  </div>
+                ) : null}
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </div>
   );
 }
