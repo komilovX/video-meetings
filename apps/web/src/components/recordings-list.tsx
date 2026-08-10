@@ -1,8 +1,12 @@
 'use client';
 
 import { useState } from 'react';
-import { Alert, Button } from '@heroui/react';
+import { Alert, Button, buttonVariants } from '@heroui/react';
 import { formatFileSize, formatMeetingDate, type Recording } from '@/lib/api';
+
+function recordingContentHref(meetingId: string, recordingId: string) {
+  return `/meetings/${encodeURIComponent(meetingId)}/recordings/${encodeURIComponent(recordingId)}/content`;
+}
 
 function VideoIcon() {
   return (
@@ -97,6 +101,26 @@ function CloseIcon() {
   );
 }
 
+function DownloadIcon() {
+  return (
+    <svg
+      aria-hidden="true"
+      className="size-4"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.75}
+      viewBox="0 0 24 24"
+    >
+      <path
+        d="M12 4v11m0 0 4-4m-4 4-4-4"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <path d="M5 18.5h14" strokeLinecap="round" />
+    </svg>
+  );
+}
+
 function RecordingIcon({ mimeType }: { mimeType: string }) {
   if (mimeType.startsWith('video/')) {
     return <VideoIcon />;
@@ -122,7 +146,7 @@ function RecordingPlayer({
 }) {
   const [hasError, setHasError] = useState(false);
 
-  const source = `/meetings/${encodeURIComponent(meetingId)}/recordings/${encodeURIComponent(recording.id)}/content`;
+  const source = recordingContentHref(meetingId, recording.id);
 
   if (hasError) {
     return (
@@ -195,7 +219,7 @@ export function RecordingsList({
 
         return (
           <li className="py-3 first:pt-0 last:pb-0" key={recording.id}>
-            <div className="flex items-start gap-3">
+            <div className="flex flex-wrap items-start gap-3">
               <span className="mt-0.5 shrink-0 text-muted">
                 <RecordingIcon mimeType={recording.mimeType} />
               </span>
@@ -216,19 +240,42 @@ export function RecordingsList({
                   Yukladi: {recording.uploaderEmail}
                 </p>
               </div>
-              {isPlayable(recording.mimeType) ? (
-                <Button
-                  aria-controls={isPlaying ? playerId : undefined}
-                  aria-expanded={isPlaying}
-                  aria-label={`${isPlaying ? 'Yopish' : 'Ijro etish'}: ${recording.originalName}`}
-                  className="shrink-0 gap-1.5"
-                  onPress={() => setPlayingId(isPlaying ? null : recording.id)}
-                  variant="ghost"
+              {/* Narrow viewports cannot fit two labelled buttons next to the
+                  file name, so the actions wrap onto their own row there. */}
+              <div className="flex w-full shrink-0 items-center justify-end gap-2 sm:w-auto">
+                {isPlayable(recording.mimeType) ? (
+                  <Button
+                    aria-controls={isPlaying ? playerId : undefined}
+                    aria-expanded={isPlaying}
+                    aria-label={`${isPlaying ? 'Yopish' : 'Ijro etish'}: ${recording.originalName}`}
+                    className="gap-1.5"
+                    onPress={() =>
+                      setPlayingId(isPlaying ? null : recording.id)
+                    }
+                    variant="ghost"
+                  >
+                    {isPlaying ? <CloseIcon /> : <PlayIcon />}
+                    {isPlaying ? 'Yopish' : 'Ijro etish'}
+                  </Button>
+                ) : null}
+
+                {/* A plain anchor rather than a fetch + Blob: the API answers
+                    with `Content-Disposition: attachment`, so the browser
+                    streams straight to disk instead of buffering a file that
+                    may be hundreds of megabytes in memory. */}
+                <a
+                  aria-label={`Yuklab olish: ${recording.originalName}`}
+                  className={buttonVariants({
+                    className: 'gap-1.5',
+                    variant: 'ghost',
+                  })}
+                  download={recording.originalName}
+                  href={`${recordingContentHref(meetingId, recording.id)}?download=true`}
                 >
-                  {isPlaying ? <CloseIcon /> : <PlayIcon />}
-                  {isPlaying ? 'Yopish' : 'Ijro etish'}
-                </Button>
-              ) : null}
+                  <DownloadIcon />
+                  Yuklab olish
+                </a>
+              </div>
             </div>
 
             {isPlaying ? (

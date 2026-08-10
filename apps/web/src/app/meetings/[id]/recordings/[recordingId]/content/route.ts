@@ -40,10 +40,17 @@ export async function GET(
     headers.Range = range;
   }
 
+  // `?download=true` makes the API answer with `Content-Disposition: attachment`
+  // instead of `inline`, which is what turns the same URL into a file download.
+  const download =
+    new URL(request.url).searchParams.get('download') === 'true'
+      ? '?download=true'
+      : '';
+
   let response: Response;
   try {
     response = await fetch(
-      `${API_URL}/meetings/${encodeURIComponent(id)}/recordings/${encodeURIComponent(recordingId)}/content`,
+      `${API_URL}/meetings/${encodeURIComponent(id)}/recordings/${encodeURIComponent(recordingId)}/content${download}`,
       { headers, cache: 'no-store' },
     );
   } catch {
