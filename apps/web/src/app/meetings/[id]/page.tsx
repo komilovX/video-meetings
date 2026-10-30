@@ -6,12 +6,16 @@ import { Alert, Card, Chip } from '@heroui/react';
 import {
   ACCESS_TOKEN_COOKIE,
   API_URL,
+  RECORDING_PLAY_PARAM,
   decodeAccessToken,
   formatMeetingDate,
+  getMeetingRecordings,
   type Meeting,
+  type Recording,
 } from '@/lib/api';
 import { AppHeader } from '@/components/app-header';
 import { RecordingUpload } from '@/components/recording-upload';
+import { RecordingsList } from '@/components/recordings-list';
 
 export const metadata: Metadata = {
   title: 'Uchrashuv tafsilotlari',
@@ -39,10 +43,17 @@ function ArrowLeftIcon() {
 
 export default async function MeetingPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ id: string }>;
+  searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
 }) {
   const { id } = await params;
+
+  // Which recording the player was on is carried in the URL, so a reload
+  // renders it open server-side instead of collapsing the list.
+  const playParam = (await searchParams)[RECORDING_PLAY_PARAM];
+  const openRecordingId = typeof playParam === 'string' ? playParam : null;
 
   const cookieStore = await cookies();
   const accessToken = cookieStore.get(ACCESS_TOKEN_COOKIE)?.value;
@@ -83,6 +94,25 @@ export default async function MeetingPage({
       meeting = await response.json();
     } catch {
       loadError = true;
+    }
+  }
+
+  let recordings: Recording[] = [];
+  let recordingsLoadError = false;
+
+  if (meeting) {
+    try {
+      const recordingsResponse = await getMeetingRecordings(
+        meeting.id,
+        accessToken,
+      );
+      if (recordingsResponse.ok) {
+        recordings = await recordingsResponse.json();
+      } else {
+        recordingsLoadError = true;
+      }
+    } catch {
+      recordingsLoadError = true;
     }
   }
 
@@ -144,6 +174,36 @@ export default async function MeetingPage({
                 </div>
               ) : (
                 <p className="text-sm text-muted">Ishtirokchilar yoʻq.</p>
+              )}
+            </Card.Content>
+          </Card>
+        ) : null}
+
+        {meeting ? (
+          <Card className="w-full">
+            <Card.Header>
+              <Card.Title className="text-base">Fayllar</Card.Title>
+              <Card.Description>
+                Uchrashuvga yuklangan video va audio yozuvlar.
+              </Card.Description>
+            </Card.Header>
+            <Card.Content>
+              {recordingsLoadError ? (
+                <Alert status="danger">
+                  <Alert.Indicator />
+                  <Alert.Content>
+                    <Alert.Description>
+                      Fayllar roʻyxatini yuklab boʻlmadi.
+                    </Alert.Description>
+                  </Alert.Content>
+                </Alert>
+              ) : (
+                <RecordingsList
+                  isOwner={meeting.isOwner}
+                  meetingId={meeting.id}
+                  openRecordingId={openRecordingId}
+                  recordings={recordings}
+                />
               )}
             </Card.Content>
           </Card>

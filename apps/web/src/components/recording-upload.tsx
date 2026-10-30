@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { Alert, Button, ProgressBar } from '@heroui/react';
 
 type UploadStatus = 'idle' | 'uploading' | 'success' | 'error';
@@ -48,6 +49,7 @@ function parseErrorMessage(responseText: string): string {
 }
 
 export function RecordingUpload({ meetingId }: { meetingId: string }) {
+  const router = useRouter();
   const inputRef = useRef<HTMLInputElement>(null);
   const xhrRef = useRef<XMLHttpRequest | null>(null);
   const lastFileRef = useRef<File | null>(null);
@@ -106,6 +108,9 @@ export function RecordingUpload({ meetingId }: { meetingId: string }) {
       if (xhr.status >= 200 && xhr.status < 300) {
         setStatus('success');
         setProgress(100);
+        // The recordings list is server-rendered, so re-fetch the page data to
+        // show the file that was just uploaded.
+        router.refresh();
       } else {
         setStatus('error');
         setErrorMessage(parseErrorMessage(xhr.responseText));

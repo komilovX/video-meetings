@@ -8,8 +8,8 @@ fs.writeFileSync('.claude/ralph.iterations.json', JSON.stringify({ count: 0, pha
 
 // Запускаем первую итерацию
 const prompt = config.prompt
-  .replace('{milestone}', config.milestone)
-  .replace('{branch}', config.branch)
-console.log(`🚀 Запускаем Ralph для milestone: ${config.milestone}`)
+  .replace('{milestone}', config.phases[0].milestone)
+  .replace('{branch}', config.phases[0].branch)
+console.log(`🚀 Запускаем Ralph для milestone: ${config.phases[0].milestone}`)
 
 execSync(`claude -p "${prompt}" --max-turns ${config.maxTurns}`, { stdio: 'inherit' })

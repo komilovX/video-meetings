@@ -19,6 +19,11 @@ export interface Recording {
   uploaderEmail: string;
 }
 
+// Which recording is open in the player is kept in the URL under this name, so
+// a page reload (or a shared link) reopens the same file. Both the server page
+// that reads it and the list component that writes it live off this constant.
+export const RECORDING_PLAY_PARAM = 'play';
+
 export function getMeetingRecordings(meetingId: string, accessToken: string) {
   return fetch(
     `${API_URL}/meetings/${encodeURIComponent(meetingId)}/recordings`,
@@ -36,7 +41,27 @@ export function formatMeetingDate(dateString: string) {
     year: 'numeric',
     hour: '2-digit',
     minute: '2-digit',
+    // Pinned so a client component renders the same string the server did —
+    // otherwise the server's timezone and the browser's disagree and React
+    // reports a hydration mismatch.
+    timeZone: 'Asia/Tashkent',
   }).format(new Date(dateString));
+}
+
+const FILE_SIZE_UNITS = ['B', 'KB', 'MB', 'GB'];
+
+export function formatFileSize(bytes: number) {
+  if (bytes <= 0) {
+    return '0 B';
+  }
+
+  const exponent = Math.min(
+    Math.floor(Math.log(bytes) / Math.log(1024)),
+    FILE_SIZE_UNITS.length - 1,
+  );
+  const value = bytes / 1024 ** exponent;
+
+  return `${exponent === 0 ? value : value.toFixed(1)} ${FILE_SIZE_UNITS[exponent]}`;
 }
 
 export interface AccessTokenPayload {
